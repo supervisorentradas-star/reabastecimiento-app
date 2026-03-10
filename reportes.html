@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - SOKSO</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: white;
+            padding: 15px;
+            color: rgb(138, 11, 210);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid rgb(138, 11, 210);
+            height: 95vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgb(138, 11, 210);
+        }
+        h1 {
+            color: rgb(138, 11, 210);
+            font-size: 22px;
+        }
+        .connection-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #27ae60;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .tab-button {
+            background: rgb(138, 11, 210);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            flex: 1;
+        }
+        .tab-button.active {
+            background: rgb(110, 0, 220);
+        }
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .date-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .date-filter label {
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .date-filter input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 180px;
+        }
+        .search-filter {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .search-filter input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 15px;
+            flex: 1;
+            border: 1px solid #ddd;
+            max-height: calc(100vh - 300px);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: rgb(138, 11, 210);
+            color: white;
+            cursor: pointer;
+            position: sticky;
+            top: 0;
+            white-space: nowrap;
+        }
+        th:hover {
+            background-color: rgb(110, 0, 220);
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr.duplicate-row {
+            background-color: #ffcccc !important;
+            border-left: 4px solid #e74c3c;
+        }
+        tr.excess-duplicate {
+            background-color: #ff9999 !important;
+            font-weight: bold;
+            border-left: 4px solid #c0392b;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgb(138, 11, 210);
+            flex-wrap: wrap;
+        }
+        .action-button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .primary {
+            background: rgb(175, 80, 229);
+            color: white;
+            flex: 1;
+        }
+        .secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .secondary:hover {
+            background: #e0e0e0;
+        }
+        .danger {
+            background: #e74c3c;
+            color: white;
+        }
+        .danger:hover {
+            background: #c0392b;
+        }
+        .warning {
+            background: #f39c12;
+            color: white;
+        }
+        .warning:hover {
+            background: #d68910;
+        }
+        .no-data {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+            font-style: italic;
+        }
+        .summary {
+            background-color: #f8f8f8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .summary-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .summary-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: rgb(138, 11, 210);
+        }
+        .summary-value.duplicate-count {
+            color: #e74c3c;
+        }
+        .table-footer {
+            background-color: #e8f4ff;
+            font-weight: bold;
+        }
+        .table-footer td {
+            border-top: 2px solid rgb(138, 11, 210);
+        }
+        .duplicate-info {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .duplicate-info.show {
+            display: block;
+        }
+        .duplicate-info h3 {
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+        .duplicate-list {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+        .duplicate-item {
+            padding: 5px;
+            border-bottom: 1px solid #ffeaa7;
+            display: flex;
+            justify-content: space-between;
+        }
+        .status-message {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .filter-checkbox label {
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .tab-status {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 5px;
+            display: inline-block;
+        }
+        .tab-status.clean {
+            background-color: #27ae60;
+        }
+        .tab-status.pending {
+            background-color: #f39c12;
+        }
+        .tab-status.error {
+            background-color: #e74c3c;
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Reportes - SOKSO</h1>
+            <div class="connection-indicator" id="firebaseIndicator"></div>
+        </div>
+        
+        <div id="statusMessage" class="status-message" style="display: none;"></div>
+        
+        <div id="duplicateInfo" class="duplicate-info">
+            <h3>📊 RESUMEN DE DUPLICADOS IDENTIFICADOS</h3>
+            <div id="duplicateList" class="duplicate-list"></div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-button active" data-tab="recoleccion">
+                RECOLECCIÓN <span id="tabStatusRecoleccion" class="tab-status clean"></span>
+            </button>
+            <button class="tab-button" data-tab="reposiciones">
+                REPOSICIÓN <span id="tabStatusReposiciones" class="tab-status clean"></span>
+            </button>
+            <button class="tab-button" data-tab="devoluciones">
+                DEVOLUCIONES <span id="tabStatusDevoluciones" class="tab-status clean"></span>
+            </button>
+        </div>
+        
+        <div class="filter-controls">
+            <div class="filter-checkbox">
+                <input type="checkbox" id="showOnlyDuplicates">
+                <label for="showOnlyDuplicates">Mostrar solo duplicados</label>
+            </div>
+            <div class="filter-checkbox">
+                <input type="checkbox" id="showExcessOnly">
+                <label for="showExcessOnly">Mostrar solo exceso a eliminar</label>
+            </div>
+            <div class="filter-checkbox">
+                <input type="checkbox" id="showNoEncontrados">
+                <label for="showNoEncontrados">Mostrar solo No Encontrados</label>
+            </div>
+        </div>
+        
+        <div class="filters">
+            <div class="date-filter">
+                <label for="dateFilter">FECHA:</label>
+                <input type="date" id="dateFilter">
+            </div>
+            <div class="search-filter">
+                <input type="text" id="searchFilter" placeholder="Buscar por usuario, ruta, cola, depósito, descripción...">
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table id="dataTable">
+                <thead id="tableHeader"></thead>
+                <tbody id="tableBody"></tbody>
+                <tfoot id="tableFooter"></tfoot>
+            </table>
+        </div>
+        
+        <div class="summary" id="summaryContainer"></div>
+        
+        <div class="actions">
+            <button class="action-button primary" onclick="goToMain()">🚪 Interfaz Principal</button>
+            <button class="action-button warning" onclick="identificarDuplicados()">🔍 Identificar Duplicados</button>
+            <button class="action-button danger" onclick="eliminarDuplicados()" id="eliminarDuplicadosBtn" disabled>🗑️ Eliminar Duplicados</button>
+            <button class="action-button secondary" onclick="copyAll()">📋 Copiar Todo</button>
+            <button class="action-button secondary" onclick="downloadExcel()">📥 Descargar Excel</button>
+        </div>
+    </div>
+
+    <script>
+        // ==============================================
+        // CONFIGURACIÓN DE FIREBASE
+        // ==============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAl6wzWg_opgBrZ4fe0golJ-fe-civk7RE",
+            authDomain: "reabastecimiento-d71a1.firebaseapp.com",
+            databaseURL: "https://reabastecimiento-d71a1-default-rtdb.firebaseio.com",
+            projectId: "reabastecimiento-d71a1",
+            storageBucket: "reabastecimiento-d71a1.firebasestorage.app",
+            messagingSenderId: "107012533068",
+            appId: "1:107012533068:web:3576d5e3a18a42dcaefde9"
+        };
+
+        // ==============================================
+        // INICIALIZACIÓN Y VARIABLES GLOBALES
+        // ==============================================
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let currentTab = 'recoleccion';
+        let allData = { recoleccion: [], reposiciones: [], devoluciones: [] };
+        let filteredData = { recoleccion: [], reposiciones: [], devoluciones: [] };
+        let sortConfig = { column: null, direction: 'asc' };
+        
+        // Variables para gestión de duplicados
+        let duplicateData = {
+            recoleccion: [],
+            reposiciones: [],
+            devoluciones: []
+        };
+        
+        let duplicateKeys = {
+            recoleccion: [],
+            reposiciones: [],
+            devoluciones: []
+        };
+        
+        let duplicateSummary = {
+            recoleccion: {},
+            reposiciones: {},
+            devoluciones: {}
+        };
+        
+        let isDuplicateAnalysis = false;
+        let totalPlanificadoRecoleccion = 0;
+        let planificacionData = {}; // Almacenará datos de recoleccion_rutas agrupados
+
+        const headers = {
+            recoleccion: ['usuario', 'ruta', 'cola', 'deposito', 'descripcion', 'upc', 'cantidad_recolectada', 'cantidad_planificada', 'no_encontrados', 'tipoRecoleccion', 'deposito_destino', 'hora', 'cola_reposicion', 'fecha'],
+            reposiciones: ['usuario', 'cola', 'deposito', 'descripcion', 'upc', 'cantidad', 'fecha', 'hora'],
+            devoluciones: ['usuario', 'cola', 'deposito', 'descripcion', 'upc', 'cantidad', 'fecha', 'hora']
+        };
+
+        // ==============================================
+        // INICIALIZACIÓN DE LA APLICACIÓN
+        // ==============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        async function initializeApp() {
+            console.log('🔄 Inicializando aplicación...');
+            verificarConexionFirebase();
+            setupEventListeners();
+            await cargarPlanificacionCompleta();
+            loadData();
+        }
+
+        // ==============================================
+        // FUNCIONES DE CONEXIÓN Y EVENTOS
+        // ==============================================
+        function verificarConexionFirebase() {
+            const connectedRef = database.ref(".info/connected");
+            connectedRef.on("value", function(snap) {
+                const indicator = document.getElementById('firebaseIndicator');
+                if (indicator) {
+                    if (snap.val() === true) {
+                        indicator.style.backgroundColor = '#27ae60';
+                    } else {
+                        indicator.style.backgroundColor = '#e74c3c';
+                    }
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            console.log('🔧 Configurando eventos...');
+            
+            // Configurar eventos de pestañas
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-button').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    this.classList.add('active');
+                    currentTab = this.getAttribute('data-tab');
+                    
+                    clearDuplicateHighlighting();
+                    renderTable();
+                });
+            });
+            
+            // Configurar filtros
+            const dateFilter = document.getElementById('dateFilter');
+            const searchFilter = document.getElementById('searchFilter');
+            
+            if (dateFilter) {
+                dateFilter.addEventListener('change', function() {
+                    filterData();
+                    renderTable();
+                });
+            }
+            
+            if (searchFilter) {
+                searchFilter.addEventListener('input', function() {
+                    filterData();
+                    renderTable();
+                });
+            }
+            
+            // Configurar checkboxes
+            document.getElementById('showOnlyDuplicates').addEventListener('change', function() {
+                if (this.checked) {
+                    document.getElementById('showExcessOnly').checked = false;
+                    document.getElementById('showNoEncontrados').checked = false;
+                }
+                filterDuplicates();
+            });
+            
+            document.getElementById('showExcessOnly').addEventListener('change', function() {
+                if (this.checked) {
+                    document.getElementById('showOnlyDuplicates').checked = false;
+                    document.getElementById('showNoEncontrados').checked = false;
+                }
+                filterDuplicates();
+            });
+            
+            document.getElementById('showNoEncontrados').addEventListener('change', function() {
+                if (this.checked) {
+                    document.getElementById('showOnlyDuplicates').checked = false;
+                    document.getElementById('showExcessOnly').checked = false;
+                }
+                filterNoEncontrados();
+            });
+        }
+
+        // ==============================================
+        // FUNCIÓN PARA CARGAR PLANIFICACIÓN COMPLETA
+        // ==============================================
+        async function cargarPlanificacionCompleta() {
+            try {
+                console.log('📊 Cargando planificación completa de recoleccion_rutas...');
+                const rutasSnapshot = await database.ref('recoleccion_rutas').once('value');
+                const rutasData = rutasSnapshot.val() || {};
+                
+                totalPlanificadoRecoleccion = 0;
+                planificacionData = {};
+                
+                Object.values(rutasData).forEach(registro => {
+                    try {
+                        const deposito = registro.deposito || '';
+                        const upc = registro.upc || '';
+                        const articulo = registro.articulo || '';
+                        const indicador = registro.indicador || 'Regular';
+                        const fechaRaw = registro.fecha || '';
+                        const cantidad = parseInt(registro.cantidad || 0);
+                        
+                        if (!deposito || !upc || !fechaRaw || cantidad <= 0) return;
+                        
+                        const fecha = formatDateToDDMMYYYY(fechaRaw);
+                        const claveUnica = `${deposito}_${upc}_${articulo}_${indicador}_${fecha}`;
+                        
+                        if (!planificacionData[claveUnica]) {
+                            planificacionData[claveUnica] = {
+                                deposito: deposito,
+                                upc: upc,
+                                articulo: articulo,
+                                indicador: indicador,
+                                fecha: fecha,
+                                cantidad_planificada: 0
+                            };
+                        }
+                        
+                        planificacionData[claveUnica].cantidad_planificada += cantidad;
+                        totalPlanificadoRecoleccion += cantidad;
+                        
+                    } catch (error) {
+                        console.warn('Error procesando registro de planificación:', error);
+                    }
+                });
+                
+                console.log(`✅ Planificación cargada: ${Object.keys(planificacionData).length} claves, ${totalPlanificadoRecoleccion} unidades`);
+                
+            } catch (error) {
+                console.error('❌ Error cargando planificación:', error);
+                totalPlanificadoRecoleccion = 0;
+                planificacionData = {};
+            }
+        }
+
+        // ==============================================
+        // FUNCIONES DE CARGA DE DATOS
+        // ==============================================
+        function loadData() {
+            console.log('📥 Cargando datos...');
+            
+            // Cargar datos de recolección
+            database.ref('recolecciones').once('value').then(snapshot => {
+                const data = snapshot.val();
+                if (data) {
+                    allData.recoleccion = Object.entries(data).map(([key, value]) => ({ 
+                        firebaseKey: key, 
+                        ...value 
+                    }));
+                    console.log(`✅ Recolecciones cargadas: ${allData.recoleccion.length} registros`);
+                } else {
+                    allData.recoleccion = [];
+                    console.log('ℹ️ No hay datos en recolecciones');
+                }
+                updateTabStatus('recoleccion');
+                filterData();
+                renderTable();
+            }).catch(error => {
+                console.error('❌ Error cargando recolecciones:', error);
+                allData.recoleccion = [];
+                updateTabStatus('recoleccion', 'error');
+                filterData();
+                renderTable();
+            });
+            
+            // Cargar datos de reposición
+            database.ref('reposiciones').once('value').then(snapshot => {
+                const data = snapshot.val();
+                if (data) {
+                    allData.reposiciones = Object.entries(data).map(([key, value]) => ({ 
+                        firebaseKey: key, 
+                        ...value 
+                    }));
+                    console.log(`✅ Reposiciones cargadas: ${allData.reposiciones.length} registros`);
+                } else {
+                    allData.reposiciones = [];
+                    console.log('ℹ️ No hay datos en reposiciones');
+                }
+                updateTabStatus('reposiciones');
+                filterData();
+                renderTable();
+            }).catch(error => {
+                console.error('❌ Error cargando reposiciones:', error);
+                allData.reposiciones = [];
+                updateTabStatus('reposiciones', 'error');
+                filterData();
+                renderTable();
+            });
+            
+            // Cargar datos de devoluciones
+            database.ref('reposicion_devol').once('value').then(snapshot => {
+                const data = snapshot.val();
+                if (data) {
+                    allData.devoluciones = Object.entries(data).map(([key, value]) => ({ 
+                        firebaseKey: key, 
+                        ...value 
+                    }));
+                    console.log(`✅ Devoluciones cargadas: ${allData.devoluciones.length} registros`);
+                } else {
+                    allData.devoluciones = [];
+                    console.log('ℹ️ No hay datos en reposicion_devol');
+                }
+                updateTabStatus('devoluciones');
+                filterData();
+                renderTable();
+            }).catch(error => {
+                console.error('❌ Error cargando devoluciones:', error);
+                allData.devoluciones = [];
+                updateTabStatus('devoluciones', 'error');
+                filterData();
+                renderTable();
+            });
+        }
+
+        // ==============================================
+        // FUNCIONES DE ANÁLISIS DE DUPLICADOS
+        // ==============================================
+        async function identificarDuplicados() {
+            try {
+                console.log(`🔍 Iniciando análisis de duplicados para: ${currentTab}`);
+                
+                // Primero recargar la planificación para tener datos actualizados
+                await cargarPlanificacionCompleta();
+                
+                switch(currentTab) {
+                    case 'recoleccion':
+                        await analizarDuplicadosRecoleccion();
+                        break;
+                    case 'reposiciones':
+                        await analizarDuplicadosReposicion();
+                        break;
+                    case 'devoluciones':
+                        await analizarDuplicadosDevolucion();
+                        break;
+                    default:
+                        showStatusMessage('❌ Pestaña no válida', 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error en identificarDuplicados:', error);
+                showStatusMessage(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // ANÁLISIS DE RECOLECCIÓN - CORREGIDO
+        async function analizarDuplicadosRecoleccion() {
+            try {
+                showStatusMessage('🔍 Analizando duplicados en RECOLECCIÓN...', 'warning');
+                
+                if (Object.keys(planificacionData).length === 0) {
+                    showStatusMessage('❌ No hay datos en recoleccion_rutas para comparar', 'error');
+                    return;
+                }
+                
+                // Agrupar recolecciones por clave única (igual que planificacionData)
+                const recoleccionesAgrupadas = {};
+                duplicateData.recoleccion = [];
+                duplicateKeys.recoleccion = [];
+                duplicateSummary.recoleccion = {};
+                
+                filteredData.recoleccion.forEach(registro => {
+                    try {
+                        const deposito = registro.deposito || '';
+                        const upc = registro.upc || '';
+                        const articulo = registro.descripcion || '';
+                        const indicador = registro.tipoRecoleccion || 'Regular';
+                        const fechaRaw = registro.fecha || registro.fechaSistema || '';
+                        const noEncontrados = parseInt(registro.no_encontrados || 0);
+                        const cantidad_recolectada = parseInt(registro.cantidad_recolectada || 0);
+                        
+                        // Excluir registros con no_encontrados > 0
+                        if (noEncontrados > 0) return;
+                        
+                        if (!deposito || !upc || !fechaRaw || cantidad_recolectada <= 0) return;
+                        
+                        const fecha = formatDateToDDMMYYYY(fechaRaw);
+                        const claveUnica = `${deposito}_${upc}_${articulo}_${indicador}_${fecha}`;
+                        
+                        if (!recoleccionesAgrupadas[claveUnica]) {
+                            recoleccionesAgrupadas[claveUnica] = {
+                                registros: [],
+                                total_recolectado: 0,
+                                deposito: deposito,
+                                upc: upc,
+                                articulo: articulo,
+                                indicador: indicador,
+                                fecha: fecha
+                            };
+                        }
+                        
+                        recoleccionesAgrupadas[claveUnica].registros.push({
+                            firebaseKey: registro.firebaseKey,
+                            registro: registro,
+                            cantidad_recolectada: cantidad_recolectada,
+                            timestamp: registro.timestamp || Date.now()
+                        });
+                        
+                        recoleccionesAgrupadas[claveUnica].total_recolectado += cantidad_recolectada;
+                        
+                    } catch (error) {
+                        console.warn('Error procesando registro de recolección:', error);
+                    }
+                });
+                
+                // Comparar planificación con recolección
+                let totalExceso = 0;
+                let clavesConExceso = 0;
+                
+                for (const claveUnica in recoleccionesAgrupadas) {
+                    const grupoRecoleccion = recoleccionesAgrupadas[claveUnica];
+                    const grupoPlanificacion = planificacionData[claveUnica];
+                    
+                    // Si no hay planificación para esta clave, no es duplicado (es registro no planificado)
+                    if (!grupoPlanificacion) continue;
+                    
+                    const planificado = grupoPlanificacion.cantidad_planificada;
+                    const recolectado = grupoRecoleccion.total_recolectado;
+                    
+                    if (recolectado > planificado) {
+                        clavesConExceso++;
+                        const exceso = recolectado - planificado;
+                        totalExceso += exceso;
+                        
+                        // Ordenar registros por timestamp (más reciente primero)
+                        grupoRecoleccion.registros.sort((a, b) => b.timestamp - a.timestamp);
+                        
+                        // Identificar registros a eliminar o ajustar
+                        let cantidadPorEliminar = exceso;
+                        let registrosProcesados = 0;
+                        
+                        for (const registroInfo of grupoRecoleccion.registros) {
+                            if (cantidadPorEliminar <= 0) break;
+                            
+                            const cantidadRegistro = registroInfo.cantidad_recolectada;
+                            if (cantidadRegistro > 0) {
+                                const excesoAEliminar = Math.min(cantidadRegistro, cantidadPorEliminar);
+                                registrosProcesados++;
+                                
+                                duplicateData.recoleccion.push({
+                                    ...registroInfo.registro,
+                                    firebaseKey: registroInfo.firebaseKey,
+                                    exceso_a_eliminar: excesoAEliminar,
+                                    cantidad_original: cantidadRegistro,
+                                    porcentaje_exceso: ((excesoAEliminar / cantidadRegistro) * 100).toFixed(1) + '%'
+                                });
+                                
+                                duplicateKeys.recoleccion.push(registroInfo.firebaseKey);
+                                cantidadPorEliminar -= excesoAEliminar;
+                            }
+                        }
+                        
+                        // Agregar a resumen
+                        duplicateSummary.recoleccion[claveUnica] = {
+                            clave: claveUnica,
+                            deposito: grupoRecoleccion.deposito,
+                            upc: grupoRecoleccion.upc,
+                            articulo: grupoRecoleccion.articulo,
+                            indicador: grupoRecoleccion.indicador,
+                            fecha: grupoRecoleccion.fecha,
+                            cantidad_planificada: planificado,
+                            total_recolectado: recolectado,
+                            exceso: exceso,
+                            registros_afectados: registrosProcesados,
+                            porcentaje_exceso: ((exceso / recolectado) * 100).toFixed(1) + '%'
+                        };
+                    }
+                }
+                
+                // Mostrar resultados
+                if (duplicateData.recoleccion.length === 0) {
+                    showStatusMessage('✅ No se encontraron duplicados en RECOLECCIÓN', 'success');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = true;
+                    document.getElementById('duplicateInfo').classList.remove('show');
+                    updateTabStatus('recoleccion', 'clean');
+                } else {
+                    showStatusMessage(`⚠️ RECOLECCIÓN: ${duplicateData.recoleccion.length} registros duplicados (${clavesConExceso} claves, Exceso: ${totalExceso} unidades)`, 'warning');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = false;
+                    mostrarResumenDuplicados();
+                    highlightDuplicates();
+                    filterDuplicates();
+                    updateTabStatus('recoleccion', 'pending');
+                }
+                
+                isDuplicateAnalysis = true;
+                console.log(`✅ Análisis RECOLECCIÓN completado: ${duplicateData.recoleccion.length} duplicados`);
+                
+            } catch (error) {
+                console.error('Error en análisis de recolección:', error);
+                showStatusMessage(`❌ Error analizando recolección: ${error.message}`, 'error');
+            }
+        }
+
+        // ANÁLISIS DE REPOSICIÓN
+        async function analizarDuplicadosReposicion() {
+            try {
+                showStatusMessage('🔍 Analizando duplicados en REPOSICIÓN...', 'warning');
+                
+                // Agrupar reposiciones por upc+descripcion+fecha
+                const reposicionesAgrupadas = {};
+                duplicateData.reposiciones = [];
+                duplicateKeys.reposiciones = [];
+                duplicateSummary.reposiciones = {};
+                
+                filteredData.reposiciones.forEach(item => {
+                    try {
+                        const upc = item.upc || '';
+                        const descripcion = item.descripcion || '';
+                        const fecha = item.fecha || '';
+                        
+                        if (!upc || !descripcion || !fecha) return;
+                        
+                        const claveUnica = `${upc}_${descripcion}_${formatDateToDDMMYYYY(fecha)}`;
+                        const cantidad = parseInt(item.cantidad || 0);
+                        
+                        if (!reposicionesAgrupadas[claveUnica]) {
+                            reposicionesAgrupadas[claveUnica] = {
+                                registros: [],
+                                total_reposicion: 0
+                            };
+                        }
+                        
+                        reposicionesAgrupadas[claveUnica].registros.push({
+                            firebaseKey: item.firebaseKey,
+                            registro: item,
+                            cantidad: cantidad,
+                            timestamp: item.timestamp || Date.now()
+                        });
+                        
+                        reposicionesAgrupadas[claveUnica].total_reposicion += cantidad;
+                        
+                    } catch (error) {
+                        console.warn('Error procesando reposición:', error);
+                    }
+                });
+                
+                // Identificar duplicados (mismo artículo en misma fecha)
+                let totalExceso = 0;
+                let clavesConExceso = 0;
+                
+                for (const claveUnica in reposicionesAgrupadas) {
+                    const grupo = reposicionesAgrupadas[claveUnica];
+                    
+                    if (grupo.registros.length > 1) {
+                        // Hay más de un registro para la misma clave
+                        clavesConExceso++;
+                        
+                        // Calcular el exceso (todos menos el primero)
+                        const totalRegistros = grupo.registros.length;
+                        const registrosExceso = totalRegistros - 1;
+                        
+                        // Ordenar por timestamp (más reciente primero)
+                        grupo.registros.sort((a, b) => b.timestamp - a.timestamp);
+                        
+                        // Identificar registros a eliminar (todos excepto el más antiguo)
+                        for (let i = 0; i < registrosExceso; i++) {
+                            const registroInfo = grupo.registros[i];
+                            const excesoAEliminar = registroInfo.cantidad;
+                            
+                            duplicateData.reposiciones.push({
+                                ...registroInfo.registro,
+                                firebaseKey: registroInfo.firebaseKey,
+                                exceso_a_eliminar: excesoAEliminar,
+                                porcentaje_exceso: '100%'
+                            });
+                            duplicateKeys.reposiciones.push(registroInfo.firebaseKey);
+                            totalExceso += excesoAEliminar;
+                        }
+                        
+                        // Agregar a resumen
+                        duplicateSummary.reposiciones[claveUnica] = {
+                            clave: claveUnica,
+                            upc: grupo.registros[0]?.registro.upc || '',
+                            descripcion: grupo.registros[0]?.registro.descripcion || '',
+                            fecha: grupo.registros[0]?.registro.fecha || '',
+                            total_reposicion: grupo.total_reposicion,
+                            registros_totales: totalRegistros,
+                            registros_exceso: registrosExceso,
+                            exceso: totalExceso,
+                            registros_duplicados: registrosExceso
+                        };
+                    }
+                }
+                
+                // Mostrar resultados
+                if (duplicateData.reposiciones.length === 0) {
+                    showStatusMessage('✅ No se encontraron duplicados en REPOSICIÓN', 'success');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = true;
+                    document.getElementById('duplicateInfo').classList.remove('show');
+                    updateTabStatus('reposiciones', 'clean');
+                } else {
+                    showStatusMessage(`⚠️ REPOSICIÓN: ${duplicateData.reposiciones.length} registros duplicados (${clavesConExceso} claves, Exceso: ${totalExceso} unidades)`, 'warning');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = false;
+                    mostrarResumenDuplicados();
+                    highlightDuplicates();
+                    filterDuplicates();
+                    updateTabStatus('reposiciones', 'pending');
+                }
+                
+                isDuplicateAnalysis = true;
+                console.log(`✅ Análisis REPOSICIÓN completado: ${duplicateData.reposiciones.length} duplicados`);
+                
+            } catch (error) {
+                console.error('Error en análisis de reposición:', error);
+                showStatusMessage(`❌ Error analizando reposición: ${error.message}`, 'error');
+            }
+        }
+
+        // ANÁLISIS DE DEVOLUCIONES
+        async function analizarDuplicadosDevolucion() {
+            try {
+                showStatusMessage('🔍 Analizando duplicados en DEVOLUCIONES...', 'warning');
+                
+                // Agrupar devoluciones por upc+deposito+fecha
+                const devolucionesAgrupadas = {};
+                duplicateData.devoluciones = [];
+                duplicateKeys.devoluciones = [];
+                duplicateSummary.devoluciones = {};
+                
+                filteredData.devoluciones.forEach(item => {
+                    try {
+                        const upc = item.upc || '';
+                        const deposito = item.deposito || '';
+                        const fecha = item.fecha || '';
+                        
+                        if (!upc || !deposito || !fecha) return;
+                        
+                        const claveUnica = `${upc}_${deposito}_${formatDateToDDMMYYYY(fecha)}`;
+                        const cantidad = parseInt(item.cantidad || 0);
+                        
+                        if (!devolucionesAgrupadas[claveUnica]) {
+                            devolucionesAgrupadas[claveUnica] = {
+                                registros: [],
+                                total_devolucion: 0
+                            };
+                        }
+                        
+                        devolucionesAgrupadas[claveUnica].registros.push({
+                            firebaseKey: item.firebaseKey,
+                            registro: item,
+                            cantidad: cantidad,
+                            timestamp: item.timestamp || Date.now()
+                        });
+                        
+                        devolucionesAgrupadas[claveUnica].total_devolucion += cantidad;
+                        
+                    } catch (error) {
+                        console.warn('Error procesando devolución:', error);
+                    }
+                });
+                
+                // Identificar duplicados (mismo artículo en mismo depósito y fecha)
+                let totalExceso = 0;
+                let clavesConExceso = 0;
+                
+                for (const claveUnica in devolucionesAgrupadas) {
+                    const grupo = devolucionesAgrupadas[claveUnica];
+                    
+                    if (grupo.registros.length > 1) {
+                        // Hay más de un registro para la misma clave
+                        clavesConExceso++;
+                        
+                        // Calcular el exceso (todos menos el primero)
+                        const totalRegistros = grupo.registros.length;
+                        const registrosExceso = totalRegistros - 1;
+                        
+                        // Ordenar por timestamp (más reciente primero)
+                        grupo.registros.sort((a, b) => b.timestamp - a.timestamp);
+                        
+                        // Identificar registros a eliminar (todos excepto el más antiguo)
+                        for (let i = 0; i < registrosExceso; i++) {
+                            const registroInfo = grupo.registros[i];
+                            const excesoAEliminar = registroInfo.cantidad;
+                            
+                            duplicateData.devoluciones.push({
+                                ...registroInfo.registro,
+                                firebaseKey: registroInfo.firebaseKey,
+                                exceso_a_eliminar: excesoAEliminar,
+                                porcentaje_exceso: '100%'
+                            });
+                            duplicateKeys.devoluciones.push(registroInfo.firebaseKey);
+                            totalExceso += excesoAEliminar;
+                        }
+                        
+                        // Agregar a resumen
+                        duplicateSummary.devoluciones[claveUnica] = {
+                            clave: claveUnica,
+                            upc: grupo.registros[0]?.registro.upc || '',
+                            deposito: grupo.registros[0]?.registro.deposito || '',
+                            fecha: grupo.registros[0]?.registro.fecha || '',
+                            total_devolucion: grupo.total_devolucion,
+                            registros_totales: totalRegistros,
+                            registros_exceso: registrosExceso,
+                            exceso: totalExceso,
+                            registros_duplicados: registrosExceso
+                        };
+                    }
+                }
+                
+                // Mostrar resultados
+                if (duplicateData.devoluciones.length === 0) {
+                    showStatusMessage('✅ No se encontraron duplicados en DEVOLUCIONES', 'success');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = true;
+                    document.getElementById('duplicateInfo').classList.remove('show');
+                    updateTabStatus('devoluciones', 'clean');
+                } else {
+                    showStatusMessage(`⚠️ DEVOLUCIONES: ${duplicateData.devoluciones.length} registros duplicados (${clavesConExceso} claves, Exceso: ${totalExceso} unidades)`, 'warning');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = false;
+                    mostrarResumenDuplicados();
+                    highlightDuplicates();
+                    filterDuplicates();
+                    updateTabStatus('devoluciones', 'pending');
+                }
+                
+                isDuplicateAnalysis = true;
+                console.log(`✅ Análisis DEVOLUCIONES completado: ${duplicateData.devoluciones.length} duplicados`);
+                
+            } catch (error) {
+                console.error('Error en análisis de devoluciones:', error);
+                showStatusMessage(`❌ Error analizando devoluciones: ${error.message}`, 'error');
+            }
+        }
+
+        // ==============================================
+        // FUNCIÓN DE FILTRO PARA NO ENCONTRADOS
+        // ==============================================
+        function filterNoEncontrados() {
+            const showNoEncontrados = document.getElementById('showNoEncontrados').checked;
+            
+            const tableBody = document.getElementById('tableBody');
+            const rows = tableBody.querySelectorAll('tr');
+            let visibleRows = 0;
+            
+            rows.forEach(row => {
+                let shouldShow = true;
+                
+                if (showNoEncontrados) {
+                    const cells = row.querySelectorAll('td');
+                    if (currentTab === 'recoleccion' && cells.length > 8) {
+                        const noEncontrados = parseInt(cells[8].textContent || 0);
+                        shouldShow = noEncontrados > 0;
+                    } else {
+                        shouldShow = false;
+                    }
+                }
+                
+                row.style.display = shouldShow ? '' : 'none';
+                if (shouldShow) visibleRows++;
+            });
+            
+            if (visibleRows === 0 && rows.length > 0) {
+                const noDataRow = document.createElement('tr');
+                const noDataCell = document.createElement('td');
+                noDataCell.colSpan = headers[currentTab].length;
+                noDataCell.textContent = 'No hay registros que coincidan con el filtro aplicado';
+                noDataCell.className = 'no-data';
+                noDataCell.style.textAlign = 'center';
+                
+                tableBody.innerHTML = '';
+                tableBody.appendChild(noDataRow);
+            }
+        }
+
+        // ==============================================
+        // FUNCIÓN DE ELIMINACIÓN DE DUPLICADOS - CORREGIDA
+        // ==============================================
+        async function eliminarDuplicados() {
+            try {
+                const currentDuplicates = duplicateData[currentTab];
+                const currentDuplicateKeys = duplicateKeys[currentTab];
+                
+                if (currentDuplicates.length === 0) {
+                    showStatusMessage(`❌ No hay duplicados identificados en ${currentTab.toUpperCase()}`, 'error');
+                    return;
+                }
+                
+                const totalExceso = currentDuplicates.reduce((sum, r) => sum + (r.exceso_a_eliminar || 0), 0);
+                const confirmacion = confirm(`¿Estás seguro de eliminar ${currentDuplicates.length} registros duplicados en ${currentTab.toUpperCase()}?\n\nTotal exceso: ${totalExceso} unidades\n\nEsta acción NO se puede deshacer.`);
+                
+                if (!confirmacion) return;
+                
+                showStatusMessage(`🗑️ Eliminando duplicados en ${currentTab.toUpperCase()}...`, 'warning');
+                
+                let eliminados = 0;
+                let errores = 0;
+                let unidadesEliminadas = 0;
+                
+                // Determinar la ruta de Firebase según la pestaña
+                let firebasePath;
+                switch(currentTab) {
+                    case 'recoleccion': firebasePath = 'recolecciones'; break;
+                    case 'reposiciones': firebasePath = 'reposiciones'; break;
+                    case 'devoluciones': firebasePath = 'reposicion_devol'; break;
+                    default: return;
+                }
+                
+                // Procesar cada duplicado
+                for (const duplicado of currentDuplicates) {
+                    try {
+                        const registroKey = duplicado.firebaseKey;
+                        
+                        if (!registroKey) {
+                            console.warn(`⚠️ Registro sin firebaseKey:`, duplicado);
+                            continue;
+                        }
+                        
+                        const cantidadActual = parseInt(duplicado.cantidad_recolectada || duplicado.cantidad || 0);
+                        const excesoAEliminar = duplicado.exceso_a_eliminar || 0;
+                        
+                        console.log(`Procesando: ${registroKey}, Cantidad: ${cantidadActual}, Exceso: ${excesoAEliminar}`);
+                        
+                        if (excesoAEliminar >= cantidadActual) {
+                            // Eliminar registro completo
+                            await database.ref(`${firebasePath}/${registroKey}`).remove();
+                            console.log(`✅ Eliminado registro completo: ${registroKey}`);
+                            eliminados++;
+                            unidadesEliminadas += cantidadActual;
+                        } else {
+                            // Actualizar cantidad en Firebase - CORRECCIÓN CRÍTICA
+                            const nuevaCantidad = cantidadActual - excesoAEliminar;
+                            const campoCantidad = currentTab === 'recoleccion' ? 'cantidad_recolectada' : 'cantidad';
+                            
+                            // Obtener el registro actual de Firebase
+                            const registroRef = database.ref(`${firebasePath}/${registroKey}`);
+                            const snapshot = await registroRef.once('value');
+                            const registroActual = snapshot.val();
+                            
+                            if (registroActual) {
+                                // Actualizar SOLO el campo de cantidad
+                                await registroRef.update({
+                                    [campoCantidad]: nuevaCantidad
+                                });
+                                
+                                console.log(`✅ Actualizado registro ${registroKey}: ${cantidadActual} → ${nuevaCantidad}`);
+                                eliminados++;
+                                unidadesEliminadas += excesoAEliminar;
+                            } else {
+                                console.warn(`⚠️ Registro ${registroKey} no encontrado en Firebase`);
+                                errores++;
+                            }
+                        }
+                        
+                    } catch (error) {
+                        console.error(`❌ Error procesando registro ${duplicado.firebaseKey}:`, error);
+                        errores++;
+                    }
+                }
+                
+                // Mostrar resultado inmediato
+                if (errores === 0) {
+                    showStatusMessage(`✅ Se eliminaron ${eliminados} registros (${unidadesEliminadas} unidades)`, 'success');
+                } else {
+                    showStatusMessage(`⚠️ Se procesaron ${eliminados} registros, pero hubo ${errores} errores`, 'warning');
+                }
+                
+                // Limpiar datos de duplicados
+                duplicateData[currentTab] = [];
+                duplicateKeys[currentTab] = [];
+                duplicateSummary[currentTab] = {};
+                
+                // Recargar datos desde Firebase
+                setTimeout(() => {
+                    showStatusMessage('🔄 Recargando datos...', 'warning');
+                }, 500);
+                
+                // Pequeña pausa para que Firebase procese los cambios
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // Recargar todos los datos
+                await cargarPlanificacionCompleta();
+                loadData();
+                
+                // Mostrar mensaje final de éxito
+                setTimeout(() => {
+                    showStatusMessage('✅ Ahora tu archivo no tiene duplicados.', 'success');
+                    document.getElementById('eliminarDuplicadosBtn').disabled = true;
+                    document.getElementById('duplicateInfo').classList.remove('show');
+                    document.getElementById('showOnlyDuplicates').checked = false;
+                    document.getElementById('showExcessOnly').checked = false;
+                    updateTabStatus(currentTab, 'clean');
+                    isDuplicateAnalysis = false;
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Error eliminando duplicados:', error);
+                showStatusMessage(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // ==============================================
+        // FUNCIONES AUXILIARES
+        // ==============================================
+        function mostrarResumenDuplicados() {
+            const duplicateInfoDiv = document.getElementById('duplicateInfo');
+            const duplicateListDiv = document.getElementById('duplicateList');
+            
+            const currentSummary = duplicateSummary[currentTab];
+            if (!currentSummary || Object.keys(currentSummary).length === 0) {
+                duplicateInfoDiv.classList.remove('show');
+                return;
+            }
+            
+            let html = '';
+            let totalExceso = 0;
+            let totalRegistrosDuplicados = 0;
+            
+            const clavesOrdenadas = Object.keys(currentSummary).sort((a, b) => {
+                return currentSummary[b].exceso - currentSummary[a].exceso;
+            });
+            
+            for (const claveUnica of clavesOrdenadas.slice(0, 20)) {
+                const resumen = currentSummary[claveUnica];
+                totalExceso += resumen.exceso || 0;
+                totalRegistrosDuplicados += resumen.registros_duplicados || resumen.registros_exceso || resumen.registros_afectados || 0;
+                
+                html += `
+                    <div class="duplicate-item">
+                        <div style="flex: 1;">
+                            <strong>${resumen.deposito || resumen.upc || 'Sin identificar'}</strong><br>
+                            <small>${currentTab === 'devoluciones' ? 'Depósito: ' + (resumen.deposito || 'N/A') : 
+                                   currentTab === 'reposiciones' ? 'Artículo: ' + (resumen.descripcion || 'N/A') : 
+                                   'Artículo: ' + (resumen.articulo || resumen.descripcion || 'N/A')}</small><br>
+                            <small>Fecha: ${resumen.fecha} | Registros: ${resumen.registros_totales || resumen.registros_afectados || 'N/A'}</small>
+                        </div>
+                        <div style="color: #e74c3c; font-weight: bold; text-align: right;">
+                            +${resumen.exceso || 0}<br>
+                            <small>(${resumen.registros_duplicados || resumen.registros_exceso || resumen.registros_afectados || 0} reg.)</small>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (clavesOrdenadas.length > 20) {
+                html += `<div class="duplicate-item" style="justify-content: center; font-style: italic;">
+                    ... y ${clavesOrdenadas.length - 20} claves más
+                </div>`;
+            }
+            
+            duplicateListDiv.innerHTML = html;
+            
+            const summaryContainer = document.getElementById('summaryContainer');
+            const duplicateSummaryHtml = `
+                <div class="summary-item">
+                    <div class="summary-label">CLAVES CON EXCESO</div>
+                    <div class="summary-value duplicate-count">${clavesOrdenadas.length}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">REGISTROS DUPLICADOS</div>
+                    <div class="summary-value duplicate-count">${totalRegistrosDuplicados}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">TOTAL EXCESO (unid)</div>
+                    <div class="summary-value duplicate-count">${totalExceso}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">UNIDADES A ELIMINAR</div>
+                    <div class="summary-value duplicate-count">${duplicateData[currentTab].reduce((sum, r) => sum + (r.exceso_a_eliminar || 0), 0)}</div>
+                </div>
+            `;
+            
+            summaryContainer.innerHTML = duplicateSummaryHtml + summaryContainer.innerHTML;
+            duplicateInfoDiv.classList.add('show');
+        }
+
+        function highlightDuplicates() {
+            const tableBody = document.getElementById('tableBody');
+            const rows = tableBody.querySelectorAll('tr');
+            const currentDuplicateKeys = duplicateKeys[currentTab];
+            
+            rows.forEach(row => {
+                row.classList.remove('duplicate-row', 'excess-duplicate');
+                const registroKey = row.getAttribute('data-key');
+                
+                if (currentDuplicateKeys.includes(registroKey)) {
+                    row.classList.add('excess-duplicate');
+                }
+            });
+        }
+
+        function filterDuplicates() {
+            if (!isDuplicateAnalysis) return;
+            
+            const showOnlyDuplicates = document.getElementById('showOnlyDuplicates').checked;
+            const showExcessOnly = document.getElementById('showExcessOnly').checked;
+            const currentDuplicateKeys = duplicateKeys[currentTab];
+            
+            const tableBody = document.getElementById('tableBody');
+            const rows = tableBody.querySelectorAll('tr');
+            let visibleRows = 0;
+            
+            rows.forEach(row => {
+                const registroKey = row.getAttribute('data-key');
+                const isExcessDuplicate = currentDuplicateKeys.includes(registroKey);
+                
+                let shouldShow = true;
+                
+                if (showExcessOnly) {
+                    shouldShow = isExcessDuplicate;
+                } else if (showOnlyDuplicates) {
+                    shouldShow = isExcessDuplicate;
+                }
+                
+                row.style.display = shouldShow ? '' : 'none';
+                if (shouldShow) visibleRows++;
+            });
+            
+            if (visibleRows === 0 && rows.length > 0) {
+                const noDataRow = document.createElement('tr');
+                const noDataCell = document.createElement('td');
+                noDataCell.colSpan = headers[currentTab].length;
+                noDataCell.textContent = 'No hay registros que coincidan con el filtro aplicado';
+                noDataCell.className = 'no-data';
+                noDataCell.style.textAlign = 'center';
+                
+                tableBody.innerHTML = '';
+                tableBody.appendChild(noDataRow);
+            }
+        }
+
+        function clearDuplicateHighlighting() {
+            const tableBody = document.getElementById('tableBody');
+            const rows = tableBody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                row.classList.remove('duplicate-row', 'excess-duplicate');
+                row.style.display = '';
+            });
+            
+            document.getElementById('duplicateInfo').classList.remove('show');
+            document.getElementById('eliminarDuplicadosBtn').disabled = true;
+            document.getElementById('showOnlyDuplicates').checked = false;
+            document.getElementById('showExcessOnly').checked = false;
+            document.getElementById('showNoEncontrados').checked = false;
+            
+            isDuplicateAnalysis = false;
+        }
+
+        function updateTabStatus(tab, status = 'clean') {
+            const statusElement = document.getElementById(`tabStatus${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+            if (statusElement) {
+                statusElement.className = 'tab-status ' + status;
+            }
+        }
+
+        function showStatusMessage(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            if (statusDiv) {
+                statusDiv.textContent = message;
+                statusDiv.className = `status-message status-${type}`;
+                statusDiv.style.display = 'block';
+                
+                // Si es un mensaje de éxito, mantenerlo menos tiempo
+                const timeout = type === 'success' ? 3000 : 5000;
+                
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, timeout);
+            }
+        }
+
+        // ==============================================
+        // FUNCIONES DE MANEJO DE DATOS
+        // ==============================================
+        function formatDateToDDMMYYYY(dateString) {
+            if (!dateString) return '';
+            
+            if (dateString.includes('/')) {
+                const parts = dateString.split('/');
+                if (parts.length === 3) {
+                    const day = parts[0].padStart(2, '0');
+                    const month = parts[1].padStart(2, '0');
+                    const year = parts[2];
+                    return `${day}/${month}/${year}`;
+                }
+                return dateString;
+            }
+            
+            if (dateString.includes('-')) {
+                const parts = dateString.split('-');
+                if (parts.length === 3) {
+                    return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
+                }
+            }
+            
+            try {
+                const date = new Date(dateString);
+                if (!isNaN(date.getTime())) {
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const year = date.getFullYear();
+                    return `${day}/${month}/${year}`;
+                }
+            } catch (e) {
+                console.error('Error formateando fecha:', e);
+            }
+            
+            return dateString;
+        }
+
+        function filterData() {
+            const dateFilterElement = document.getElementById('dateFilter');
+            const searchFilterElement = document.getElementById('searchFilter');
+            
+            if (!dateFilterElement || !searchFilterElement) {
+                filteredData.recoleccion = allData.recoleccion || [];
+                filteredData.reposiciones = allData.reposiciones || [];
+                filteredData.devoluciones = allData.devoluciones || [];
+                return;
+            }
+            
+            const dateFilter = dateFilterElement.value;
+            const searchFilter = searchFilterElement.value.toLowerCase();
+            
+            Object.keys(allData).forEach(tab => {
+                filteredData[tab] = (allData[tab] || []).filter(item => {
+                    // Filtro por fecha
+                    if (dateFilter) {
+                        const itemDate = item.fecha || item.fechaSistema || '';
+                        const formattedFilter = formatDateToDDMMYYYY(dateFilter);
+                        const formattedItem = formatDateToDDMMYYYY(itemDate);
+                        if (formattedFilter !== formattedItem) {
+                            return false;
+                        }
+                    }
+                    
+                    // Filtro por búsqueda
+                    if (searchFilter) {
+                        const searchFields = ['usuario', 'ruta', 'cola', 'deposito', 'descripcion', 'upc'];
+                        for (const key of searchFields) {
+                            if (item[key] && item[key].toString().toLowerCase().includes(searchFilter)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                    
+                    return true;
+                });
+            });
+        }
+
+        function renderTable() {
+            const tableHeader = document.getElementById('tableHeader');
+            const tableBody = document.getElementById('tableBody');
+            const tableFooter = document.getElementById('tableFooter');
+            const summaryContainer = document.getElementById('summaryContainer');
+            
+            if (!tableHeader || !tableBody || !tableFooter || !summaryContainer) {
+                console.error('❌ Elementos de tabla no encontrados');
+                return;
+            }
+            
+            // Limpiar contenido
+            tableHeader.innerHTML = '';
+            tableBody.innerHTML = '';
+            tableFooter.innerHTML = '';
+            summaryContainer.innerHTML = '';
+            
+            const currentData = filteredData[currentTab] || [];
+            const currentHeaders = headers[currentTab] || [];
+            
+            // Crear encabezado
+            const headerRow = document.createElement('tr');
+            currentHeaders.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header.toUpperCase().replace(/_/g, ' ');
+                th.addEventListener('click', () => sortTable(header));
+                headerRow.appendChild(th);
+            });
+            tableHeader.appendChild(headerRow);
+            
+            // Verificar si hay datos
+            if (currentData.length === 0) {
+                const noDataRow = document.createElement('tr');
+                const noDataCell = document.createElement('td');
+                noDataCell.colSpan = currentHeaders.length;
+                noDataCell.textContent = 'No se encontraron datos para los filtros aplicados';
+                noDataCell.className = 'no-data';
+                noDataRow.appendChild(noDataCell);
+                tableBody.appendChild(noDataRow);
+                return;
+            }
+            
+            // Ordenar datos si es necesario
+            if (sortConfig.column && currentHeaders.includes(sortConfig.column)) {
+                currentData.sort((a, b) => {
+                    let aValue = a[sortConfig.column];
+                    let bValue = b[sortConfig.column];
+                    
+                    if (sortConfig.column === 'fecha') {
+                        aValue = formatDateToDDMMYYYY(aValue);
+                        bValue = formatDateToDDMMYYYY(bValue);
+                    }
+                    
+                    if (!isNaN(aValue) && !isNaN(bValue) && aValue !== '' && bValue !== '') {
+                        aValue = parseFloat(aValue);
+                        bValue = parseFloat(bValue);
+                    }
+                    
+                    if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
+                    if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
+            
+            // Crear filas
+            currentData.forEach(item => {
+                const row = document.createElement('tr');
+                if (item.firebaseKey) {
+                    row.setAttribute('data-key', item.firebaseKey);
+                }
+                
+                currentHeaders.forEach(header => {
+                    const cell = document.createElement('td');
+                    let value = item[header] || '';
+                    
+                    if (header === 'fecha' && value) {
+                        value = formatDateToDDMMYYYY(value);
+                    }
+                    
+                    if (header === 'cantidad_planificada' && currentTab === 'recoleccion') {
+                        // Buscar la cantidad planificada para este registro
+                        const deposito = item.deposito || '';
+                        const upc = item.upc || '';
+                        const articulo = item.descripcion || '';
+                        const indicador = item.tipoRecoleccion || 'Regular';
+                        const fechaRaw = item.fecha || item.fechaSistema || '';
+                        const fecha = formatDateToDDMMYYYY(fechaRaw);
+                        const claveUnica = `${deposito}_${upc}_${articulo}_${indicador}_${fecha}`;
+                        
+                        if (planificacionData[claveUnica]) {
+                            value = planificacionData[claveUnica].cantidad_planificada;
+                        } else {
+                            value = 0;
+                        }
+                    }
+                    
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                tableBody.appendChild(row);
+            });
+            
+            // Agregar resumen según el tab
+            if (currentTab === 'recoleccion') {
+                addRecoleccionSummary(currentData, summaryContainer);
+                addRecoleccionTotals(currentData, currentHeaders, tableFooter);
+            } else if (currentTab === 'reposiciones') {
+                addReposicionesSummary(currentData, summaryContainer);
+            } else if (currentTab === 'devoluciones') {
+                addDevolucionesSummary(currentData, summaryContainer);
+            }
+        }
+
+        // ==============================================
+        // FUNCIONES DE RESUMEN MEJORADAS
+        // ==============================================
+        function addRecoleccionSummary(data, container) {
+            const totalRecolectado = data.reduce((sum, item) => {
+                return sum + (parseFloat(item.cantidad_recolectada) || 0);
+            }, 0);
+            
+            const totalNoEncontrados = data.reduce((sum, item) => {
+                return sum + (parseFloat(item.no_encontrados) || 0);
+            }, 0);
+            
+            // Calcular AVANCE: Total recolectado - No encontrados
+            const avance = totalRecolectado - totalNoEncontrados;
+            
+            // Calcular EFECTIVIDAD: (AVANCE / PLANIFICADO) * 100
+            const efectividad = totalPlanificadoRecoleccion > 0 ? 
+                ((avance / totalPlanificadoRecoleccion) * 100).toFixed(1) + '%' : '0%';
+            
+            const summaryHTML = `
+                <div class="summary-item">
+                    <div class="summary-label">PLANIFICADO</div>
+                    <div class="summary-value">${totalPlanificadoRecoleccion}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">AVANCE</div>
+                    <div class="summary-value">${avance}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">NO ENCONTRADOS</div>
+                    <div class="summary-value">${totalNoEncontrados}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">EFECTIVIDAD</div>
+                    <div class="summary-value">${efectividad}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">REGISTROS</div>
+                    <div class="summary-value">${data.length}</div>
+                </div>
+            `;
+            
+            container.innerHTML = summaryHTML;
+        }
+
+        function addReposicionesSummary(data, container) {
+            const totalCantidad = data.reduce((sum, item) => sum + (parseFloat(item.cantidad) || 0), 0);
+            
+            const summaryHTML = `
+                <div class="summary-item">
+                    <div class="summary-label">TOTAL REPOSICIONES</div>
+                    <div class="summary-value">${totalCantidad}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">REGISTROS</div>
+                    <div class="summary-value">${data.length}</div>
+                </div>
+            `;
+            
+            container.innerHTML = summaryHTML;
+        }
+
+        function addDevolucionesSummary(data, container) {
+            const totalCantidad = data.reduce((sum, item) => sum + (parseFloat(item.cantidad) || 0), 0);
+            
+            const summaryHTML = `
+                <div class="summary-item">
+                    <div class="summary-label">TOTAL DEVOLUCIONES</div>
+                    <div class="summary-value">${totalCantidad}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">REGISTROS</div>
+                    <div class="summary-value">${data.length}</div>
+                </div>
+            `;
+            
+            container.innerHTML = summaryHTML;
+        }
+
+        function addRecoleccionTotals(data, headers, footer) {
+            const totalRecolectado = data.reduce((sum, item) => {
+                return sum + (parseFloat(item.cantidad_recolectada) || 0);
+            }, 0);
+            
+            const totalNoEncontrados = data.reduce((sum, item) => {
+                return sum + (parseFloat(item.no_encontrados) || 0);
+            }, 0);
+            
+            // AVANCE = Total recolectado - No encontrados
+            const avance = totalRecolectado - totalNoEncontrados;
+            
+            const totalsRow = document.createElement('tr');
+            totalsRow.className = 'table-footer';
+            
+            headers.forEach(header => {
+                const cell = document.createElement('td');
+                
+                if (header === 'cantidad_recolectada') {
+                    cell.textContent = avance;
+                } else if (header === 'cantidad_planificada') {
+                    cell.textContent = totalPlanificadoRecoleccion;
+                } else if (header === 'no_encontrados') {
+                    cell.textContent = totalNoEncontrados;
+                } else if (header === 'usuario') {
+                    cell.textContent = 'TOTALES:';
+                } else {
+                    cell.textContent = '';
+                }
+                
+                totalsRow.appendChild(cell);
+            });
+            
+            footer.appendChild(totalsRow);
+        }
+
+        function sortTable(column) {
+            if (sortConfig.column === column) {
+                sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.column = column;
+                sortConfig.direction = 'asc';
+            }
+            
+            renderTable();
+        }
+
+        function copyAll() {
+            const table = document.getElementById('dataTable');
+            let textToCopy = '';
+            
+            const headers = table.querySelectorAll('th');
+            const headerText = Array.from(headers).map(th => th.textContent).join('\t');
+            textToCopy += headerText + '\n';
+            
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const rowText = Array.from(cells).map(cell => cell.textContent).join('\t');
+                textToCopy += rowText + '\n';
+            });
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                alert('Datos copiados al portapapeles. Puedes pegarlos en Excel.');
+            }).catch(err => {
+                console.error('Error al copiar: ', err);
+                alert('Error al copiar los datos. Intenta manualmente seleccionando la tabla.');
+            });
+        }
+
+        function downloadExcel() {
+            const table = document.getElementById('dataTable');
+            let csvContent = '';
+            
+            const headers = table.querySelectorAll('th');
+            const headerText = Array.from(headers).map(th => th.textContent).join(',');
+            csvContent += headerText + '\r\n';
+            
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const rowText = Array.from(cells).map(cell => {
+                    let text = cell.textContent || '';
+                    if (text.includes(',') || text.includes('"') || text.includes('\n')) {
+                        text = '"' + text.replace(/"/g, '""') + '"';
+                    }
+                    return text;
+                }).join(',');
+                csvContent += rowText + '\r\n';
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `reporte_${currentTab}_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function goToMain() {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html> 

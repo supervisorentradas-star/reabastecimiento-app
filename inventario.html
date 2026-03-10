@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario - Escaneo</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+    
+    <!-- Font Awesome para íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* ===== VARIABLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --corporate-indigo: #4b0082;
+            --indigo-light: #6a0dad;
+            --indigo-dark: #3a0069;
+            --success-green: #38a169;
+            --warning-orange: #ed8936;
+            --danger-red: #e53e3e;
+            --light-gray: #f8f9fa;
+            --medium-gray: #e9ecef;
+            --dark-gray: #495057;
+            --shadow: 0 4px 12px rgba(75, 0, 130, 0.1);
+            --radius: 8px;
+            --header-height: 60px;
+            --menu-height: 50px;
+        }
+
+        body {
+            background: var(--light-gray);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ===== HEADER ===== */
+        .compact-header {
+            background: var(--corporate-indigo);
+            color: white;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: var(--header-height);
+            z-index: 100;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            background: var(--indigo-light);
+            padding: 6px;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-text h1 {
+            font-size: 16px;
+            color: white;
+            line-height: 1.2;
+        }
+
+        .logo-text p {
+            font-size: 10px;
+            opacity: 0.9;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* ===== BOTONES DE ACCIÓN ===== */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .refresh-btn {
+            background: var(--success-green);
+            color: white;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #2f7e4f;
+            transform: rotate(180deg);
+        }
+
+        .menu-btn {
+            background: var(--indigo-light);
+            color: white;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .menu-btn:hover {
+            background: var(--indigo-dark);
+            transform: scale(1.1);
+        }
+
+        /* ===== MODAL DE CONTRASEÑA ===== */
+        .password-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-modal.active {
+            display: flex;
+        }
+
+        .password-content {
+            background: white;
+            width: 90%;
+            max-width: 350px;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .password-header {
+            background: var(--corporate-indigo);
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+        }
+
+        .password-header h3 {
+            font-size: 16px;
+        }
+
+        .password-body {
+            padding: 20px;
+        }
+
+        .password-body input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--medium-gray);
+            border-radius: var(--radius);
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .password-body input:focus {
+            outline: none;
+            border-color: var(--corporate-indigo);
+        }
+
+        .password-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* ===== MENÚ PRINCIPAL (HORIZONTAL) ===== */
+        .main-menu {
+            background: white;
+            border-bottom: 1px solid var(--medium-gray);
+            box-shadow: var(--shadow);
+            height: var(--menu-height);
+            display: none;
+            align-items: center;
+            padding: 0 20px;
+            gap: 10px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 90;
+        }
+
+        .main-menu.active {
+            display: flex;
+        }
+
+        .menu-item {
+            padding: 8px 20px;
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--dark-gray);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .menu-item i {
+            color: var(--corporate-indigo);
+            font-size: 16px;
+        }
+
+        .menu-item:hover {
+            background: var(--light-gray);
+            border-color: var(--medium-gray);
+        }
+
+        .menu-item.active {
+            background: var(--corporate-indigo);
+            color: white;
+        }
+
+        .menu-item.active i {
+            color: white;
+        }
+
+        .menu-spacer {
+            flex: 1;
+        }
+
+        .menu-close {
+            background: var(--danger-red);
+            color: white;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .menu-close:hover {
+            background: #c53030;
+            transform: scale(1.1);
+        }
+
+        /* ===== ÁREA DE CONTENIDO ===== */
+        .content-area {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+            background: var(--light-gray);
+        }
+
+        /* Vista de escaneo */
+        .scan-view {
+            height: 100%;
+            overflow-y: auto;
+            padding: 15px 20px;
+            display: block;
+        }
+
+        .scan-view.hidden {
+            display: none;
+        }
+
+        /* Vista de menú (paneles) */
+        .menu-view {
+            height: 100%;
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+        }
+
+        .menu-view.active {
+            display: flex;
+        }
+
+        .panel-container {
+            height: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px;
+            background: white;
+            min-height: 0;
+        }
+
+        /* El #menuContentArea necesita flex también */
+        #menuContentArea {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .panel-header {
+            margin-bottom: 20px;
+            color: var(--corporate-indigo);
+            font-size: 22px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        /* ===== CONTENEDOR PRINCIPAL (ESCANEO) ===== */
+        .scan-content {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .scan-title {
+            text-align: center;
+            color: var(--corporate-indigo);
+            margin-bottom: 15px;
+            font-size: 22px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .mobile-interface {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            border: 1px solid var(--medium-gray);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toggle-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toggle-group {
+            background: var(--light-gray);
+            border-radius: 20px;
+            padding: 3px;
+            display: inline-flex;
+            border: 1px solid var(--medium-gray);
+        }
+
+        .toggle-btn {
+            padding: 5px 15px;
+            border: none;
+            border-radius: 18px;
+            background: transparent;
+            color: var(--dark-gray);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .toggle-btn.active {
+            background: var(--corporate-indigo);
+            color: white;
+        }
+
+        .stats-group {
+            display: flex;
+            gap: 10px;
+            background: var(--light-gray);
+            border-radius: 20px;
+            padding: 3px 10px;
+            border: 1px solid var(--medium-gray);
+            font-weight: 600;
+            font-size: 12px;
+            align-items: center;
+            height: 30px;
+        }
+        .stats-group span {
+            color: var(--corporate-indigo);
+        }
+        .stats-group .stat-value {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 12px;
+            margin-left: 3px;
+            color: var(--dark-gray);
+        }
+
+        .scan-field {
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .scan-field label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--dark-gray);
+            font-size: 12px;
+        }
+
+        .scan-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--medium-gray);
+            border-radius: var(--radius);
+            font-size: 14px;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .scan-input:focus {
+            outline: none;
+            border-color: var(--corporate-indigo);
+            background: #f9f0ff;
+        }
+
+        .scan-input.active-focus {
+            border-color: var(--danger-red);
+            background: #fff0f0;
+        }
+
+        .scan-input[readonly] {
+            background-color: var(--light-gray);
+            cursor: default;
+        }
+
+        .scan-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+            flex-shrink: 0;
+        }
+
+        .corporate-btn {
+            border: none;
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-success {
+            background: var(--success-green);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #2f7e4f;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-warning {
+            background: var(--warning-orange);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #dd6b20;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger-red);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c53030;
+            transform: translateY(-2px);
+        }
+
+        .btn-indigo {
+            background: var(--corporate-indigo);
+            color: white;
+        }
+
+        .btn-indigo:hover {
+            background: var(--indigo-dark);
+            transform: translateY(-2px);
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--light-gray);
+            color: var(--corporate-indigo);
+            font-size: 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .icon-btn:hover {
+            background: var(--corporate-indigo);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .icon-btn[data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--dark-gray);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+
+        .detalle-container {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            margin-top: 10px;
+            min-height: 0;
+        }
+
+        .detalle-title {
+            color: var(--corporate-indigo);
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .detalle-table-container {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: auto;
+            border: 1px solid var(--medium-gray);
+            border-radius: var(--radius);
+            background: white;
+        }
+
+        .detalle-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .detalle-table thead {
+            background: var(--light-gray);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .detalle-table th {
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--dark-gray);
+            border-bottom: 2px solid var(--medium-gray);
+        }
+
+        .detalle-table td {
+            padding: 8px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--medium-gray);
+        }
+
+        /* ===== ESTILOS PARA LOS PANELES DENTRO DEL CONTENIDO ===== */
+        .internal-tabs {
+            display: flex;
+            background: var(--light-gray);
+            border-radius: var(--radius) var(--radius) 0 0;
+            overflow: hidden;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            width: 100%;
+        }
+
+        .internal-tab {
+            flex: 1;
+            padding: 12px 20px;
+            background: var(--light-gray);
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--dark-gray);
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .internal-tab.active {
+            background: white;
+            color: var(--corporate-indigo);
+            border-bottom: 2px solid var(--corporate-indigo);
+        }
+
+        .internal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 var(--radius) var(--radius);
+            border: 1px solid var(--medium-gray);
+            border-top: none;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        /* Panel content y operation content deben propagar altura al table-container */
+        .panel-content,
+        .operation-content {
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .filters-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            background: white;
+            padding: 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--medium-gray);
+            position: sticky;
+            top: 40px;
+            z-index: 15;
+        }
+
+        .filters-left {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-chip {
+            background: var(--light-gray);
+            border: 1px solid var(--medium-gray);
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--dark-gray);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-chip.active {
+            background: var(--corporate-indigo);
+            color: white;
+            border-color: var(--corporate-indigo);
+        }
+
+        .filter-chip:hover {
+            background: var(--medium-gray);
+        }
+
+        .filters-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .filter-select, .filter-input {
+            padding: 6px 10px;
+            border: 2px solid var(--medium-gray);
+            border-radius: var(--radius);
+            background: white;
+            font-size: 12px;
+            transition: border-color 0.3s;
+            height: 34px;
+        }
+
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: var(--corporate-indigo);
+        }
+
+        .productivity-filters {
+            background: var(--light-gray);
+            padding: 12px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 0 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--medium-gray);
+            height: 38px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: var(--dark-gray);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .filter-group .filter-input,
+        .filter-group .filter-select {
+            border: none;
+            padding: 0;
+            height: 36px;
+            min-width: 130px;
+        }
+
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .stat-card {
+            background: var(--light-gray);
+            padding: 12px;
+            border-radius: var(--radius);
+            text-align: center;
+            border-top: 3px solid var(--corporate-indigo);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-icon {
+            font-size: 22px;
+            color: var(--corporate-indigo);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--corporate-indigo);
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            color: var(--dark-gray);
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        /* ===== ESTILOS PARA FILTROS DESPLEGABLES EN LIBERAR ===== */
+        .filters-accordion {
+            margin-bottom: 15px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: var(--radius);
+            border: 1px solid var(--medium-gray);
+            overflow: hidden;
+        }
+
+        .filters-header {
+            background: var(--light-gray);
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--corporate-indigo);
+        }
+
+        .filters-header i {
+            transition: transform 0.3s;
+        }
+
+        .filters-header.collapsed i {
+            transform: rotate(-90deg);
+        }
+
+        .filters-content {
+            padding: 15px;
+            display: block;
+            background: white;
+        }
+
+        .filters-content.collapsed {
+            display: none;
+        }
+
+        .liberar-filters-compact {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .liberar-filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 200px;
+            flex: 1;
+        }
+
+        .liberar-filter-group label {
+            font-weight: 600;
+            color: var(--dark-gray);
+            font-size: 11px;
+        }
+
+        .liberar-filter-group select,
+        .liberar-filter-group input {
+            padding: 8px;
+            border: 2px solid var(--medium-gray);
+            border-radius: var(--radius);
+            font-size: 12px;
+            height: 36px;
+        }
+
+        .liberar-filter-group textarea {
+            padding: 8px;
+            border: 2px solid var(--medium-gray);
+            border-radius: var(--radius);
+            font-size: 11px;
+            font-family: monospace;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .filter-actions .corporate-btn {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        /* ===== CONTENEDOR DE TABLA CON VIRTUAL SCROLL ===== */
+        .table-container {
+            flex: 1;
+            overflow: hidden;
+            border-radius: var(--radius);
+            border: 1px solid var(--medium-gray);
+            background: white;
+            min-height: 300px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 10px;
+        }
+
+        /* Encabezado fijo de tabla (fuera del scroll) */
+        .table-fixed-header {
+            flex-shrink: 0;
+            overflow-x: hidden;
+            border-bottom: 2px solid var(--indigo-dark);
+            background: var(--corporate-indigo);
+        }
+
+        .table-fixed-header table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+
+        .table-fixed-header th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 12px;
+            white-space: nowrap;
+            background: var(--corporate-indigo);
+            color: white;
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .virtual-scroll-container {
+            position: relative;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: auto;
+            min-height: 200px;
+        }
+
+        .virtual-scroll-phantom {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .virtual-scroll-content {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            min-width: 100%;
+        }
+
+        .corporate-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .corporate-table thead {
+            background: linear-gradient(135deg, var(--corporate-indigo), var(--indigo-dark));
+            color: white;
+        }
+
+        .corporate-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--corporate-indigo);
+        }
+
+        .corporate-table tbody tr {
+            border-bottom: 1px solid var(--medium-gray);
+            height: 38px;
+        }
+
+        .corporate-table tbody tr:hover {
+            background: var(--light-gray);
+        }
+
+        .corporate-table td {
+            padding: 8px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .checkbox-cell {
+            width: 35px;
+            text-align: center;
+        }
+
+        .status-cell {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-warning {
+            background: #feebc8;
+            color: #744210;
+        }
+
+        .status-danger {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2500;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .corporate-modal {
+            background: white;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            border-radius: var(--radius);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            background: var(--corporate-indigo);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-content {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-tabs {
+            display: flex;
+            background: var(--light-gray);
+        }
+
+        .modal-tab {
+            flex: 1;
+            padding: 12px;
+            background: var(--light-gray);
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .modal-tab.active {
+            background: white;
+            color: var(--corporate-indigo);
+            border-bottom: 2px solid var(--corporate-indigo);
+        }
+
+        .progress-container {
+            background: var(--light-gray);
+            border-radius: 20px;
+            height: 24px;
+            margin: 15px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--indigo-light), var(--success-green));
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--light-gray);
+            border-top: 5px solid var(--corporate-indigo);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: var(--dark-gray);
+            font-weight: 500;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            color: white;
+            font-weight: 600;
+            z-index: 10000;
+            box-shadow: var(--shadow);
+            animation: slideIn 0.3s;
+            font-size: 13px;
+            max-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.success { background: var(--success-green); }
+        .notification.warning { background: var(--warning-orange); }
+        .notification.error { background: var(--danger-red); }
+        .notification.info { background: var(--corporate-indigo); }
+
+        .hidden { display: none !important; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .mb-15 { margin-bottom: 15px; }
+        .mb-20 { margin-bottom: 20px; }
+        .mt-20 { margin-top: 20px; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .gap-10 { gap: 10px; }
+
+        /* Botón Excel verde */
+        .excel-btn {
+            background: #1D6F42 !important;
+            color: white !important;
+            border-color: #1D6F42 !important;
+        }
+        .excel-btn:hover {
+            background: #155230 !important;
+        }
+
+        /* ===== DROPDOWN FILTROS RETRÁCTILES ===== */
+        .filter-dropdown-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .filter-dropdown-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border: 1px solid var(--medium-gray);
+            border-radius: var(--radius);
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--dark-gray);
+            min-width: 160px;
+            user-select: none;
+        }
+
+        .filter-dropdown-toggle:hover {
+            border-color: var(--corporate-indigo);
+            background: var(--light-gray);
+        }
+
+        .filter-dropdown-toggle span {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .filter-dropdown-toggle i {
+            font-size: 10px;
+            margin-left: 6px;
+            color: var(--corporate-indigo);
+            flex-shrink: 0;
+        }
+
+        .filter-dropdown-panel {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 500;
+            background: white;
+            border: 1px solid var(--corporate-indigo);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 16px rgba(75,0,130,0.15);
+            min-width: 200px;
+            padding: 4px;
+        }
+
+        /* Filtro tipo Excel en cabecera de columna */
+        .col-filter-panel {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 600;
+            background: white;
+            border: 2px solid var(--corporate-indigo);
+            border-radius: var(--radius);
+            box-shadow: 0 6px 20px rgba(75,0,130,0.20);
+            padding: 8px;
+            white-space: normal;
+            font-weight: normal;
+            font-size: 12px;
+        }
+        th:has(.col-filter-panel) {
+            overflow: visible !important;
+        }
+        .th-has-filter {
+            overflow: visible !important;
+        }
+    </style>
+</head>
+<body>
+    <header class="compact-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">📦</div>
+                <div class="logo-text">
+                    <h1>SISTEMA DE INVENTARIO-SOJA</h1>
+                    <p>Gestión de Almacenes</p>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="refresh-btn" id="refreshBtn" title="Actualizar datos">⟳</button>
+                <button class="menu-btn" id="menuBtn" title="Menú principal">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menú horizontal (oculto inicialmente) -->
+    <div id="mainMenu" class="main-menu">
+        <div class="menu-item active" data-menu="panelControl">
+            <i class="fas fa-chart-line"></i>
+            <span>PANEL DE CONTROL</span>
+        </div>
+        <div class="menu-item" data-menu="operaciones">
+            <i class="fas fa-cogs"></i>
+            <span>OPERACIONES</span>
+        </div>
+        <div class="menu-item" data-menu="configuracion">
+            <i class="fas fa-database"></i>
+            <span>CONFIGURACIÓN</span>
+        </div>
+        <div class="menu-item" data-menu="reset">
+            <i class="fas fa-trash-alt"></i>
+            <span>RESTABLECER DATOS</span>
+        </div>
+        <div class="menu-spacer"></div>
+        <button class="menu-close" id="menuCloseBtn" title="Cerrar menú">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <div id="passwordModal" class="password-modal">
+        <div class="password-content">
+            <div class="password-header">
+                <h3>🔐 ACCESO AL MENÚ PRINCIPAL</h3>
+            </div>
+            <div class="password-body">
+                <input type="password" id="passwordInput" placeholder="Ingrese contraseña" autocomplete="off">
+                <div class="password-buttons">
+                    <button class="corporate-btn btn-success" onclick="verificarPasswordMenu()">Aceptar</button>
+                    <button class="corporate-btn btn-warning" onclick="cerrarPasswordModal()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <!-- Vista de Escaneo -->
+        <div id="scanView" class="scan-view">
+            <div class="scan-content">
+                <h2 class="scan-title">📱 ESCANN INVENTARIO-SOJA</h2>
+                <div class="mobile-interface">
+                    <div class="toggle-container">
+                        <div class="toggle-group">
+                            <button id="modoConDP" class="toggle-btn active" onclick="App.toggleModoEscaneo('CON_DP')">CON DP</button>
+                            <button id="modoSinDP" class="toggle-btn" onclick="App.toggleModoEscaneo('SIN_DP')">SIN DP</button>
+                        </div>
+                        <div class="stats-group" id="statsGroup">
+                            <span>DH:<span id="statsDh" class="stat-value">0</span></span>
+                            <span>ART:<span id="statsArt" class="stat-value">0</span></span>
+                        </div>
+                    </div>
+                    
+                    <div id="camposConDP">
+                        <div class="scan-field">
+                            <label>DEPÓSITO PADRE</label>
+                            <input type="text" class="scan-input" id="depositoPadre" placeholder="A01-039-E">
+                        </div>
+                        <div class="scan-field">
+                            <label>DEPÓSITO HIJO</label>
+                            <input type="text" class="scan-input" id="depositoHijo" placeholder="A01-039-E0001">
+                        </div>
+                    </div>
+                    
+                    <div id="camposSinDP" style="display: none;">
+                        <div class="scan-field">
+                            <label>DEPÓSITO</label>
+                            <input type="text" class="scan-input" id="depositoUnico" placeholder="E12-005-A">
+                        </div>
+                    </div>
+                    
+                    <div class="scan-field">
+                        <label>CÓDIGO UPC</label>
+                        <input type="text" class="scan-input" id="codigoUPC" placeholder="Escanee código">
+                    </div>
+                    
+                    <div class="scan-buttons">
+                        <button class="corporate-btn btn-success" onclick="App.guardarYCerrar()">
+                            <i class="fas fa-save"></i> GUARDAR
+                        </button>
+                        <button class="corporate-btn btn-indigo" id="contadorUnidades" style="cursor:default; pointer-events:none;">
+                            <i class="fas fa-calculator"></i> 0
+                        </button>
+                    </div>
+                    
+                    <div class="detalle-container">
+                        <div class="detalle-title">
+                            <i class="fas fa-list"></i> DETALLE DE PRODUCTOS
+                        </div>
+                        <div class="detalle-table-container">
+                            <table class="detalle-table">
+                                <thead>
+                                    <tr>
+                                        <th style="padding:8px 4px;font-size:11px;background:var(--light-gray);color:var(--dark-gray);border-bottom:2px solid var(--medium-gray);">UPC</th>
+                                        <th style="padding:8px 4px;font-size:11px;background:var(--light-gray);color:var(--dark-gray);border-bottom:2px solid var(--medium-gray);">Descripción</th>
+                                        <th style="padding:8px 4px;font-size:11px;background:var(--light-gray);color:var(--dark-gray);border-bottom:2px solid var(--medium-gray);text-align:center;">Cant</th>
+                                        <th style="padding:8px 4px;font-size:11px;background:var(--light-gray);color:var(--dark-gray);border-bottom:2px solid var(--medium-gray);">Dep. Hijo</th>
+                                        <th style="padding:8px 4px;font-size:11px;background:var(--light-gray);color:var(--dark-gray);border-bottom:2px solid var(--medium-gray);">Dep. Padre</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detalleTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Menú (Paneles) -->
+        <div id="menuView" class="menu-view">
+            <div class="panel-container" id="menuContentArea">
+                <!-- El contenido se carga dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <div id="configModal" class="modal-overlay">
+        <div class="corporate-modal">
+            <div class="modal-header">
+                <h3>⚙️ CARGA DE DATOS</h3>
+                <button class="modal-close" id="closeConfigModal">✕</button>
+            </div>
+            <div class="modal-tabs">
+                <button class="modal-tab active" data-config-tab="1">📦 Inventario</button>
+                <button class="modal-tab" data-config-tab="2">🏢 Depósitos</button>
+                <button class="modal-tab" data-config-tab="3">📄 Códigos UPC</button>
+            </div>
+            <div class="modal-content" id="configModalContent">
+            </div>
+        </div>
+    </div>
+
+    <div id="resetModal" class="modal-overlay">
+        <div class="corporate-modal" style="max-width: 600px;">
+            <div class="modal-header" style="background: var(--danger-red);">
+                <h3>🔄 RESTABLECER DATOS</h3>
+                <button class="modal-close" id="closeResetModal">✕</button>
+            </div>
+            <div class="modal-content" id="resetModalContent">
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">Cargando datos...</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

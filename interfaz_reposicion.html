@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistema de Reposición - SOKSO</title>
+    <style>
+        /* ESTILOS OPTIMIZADOS PARA PANTALLA 3" MC9300 */
+        :root {
+            --primary: #8a0bd2;
+            --primary-dark: #6a00a8;
+            --primary-light: #af50e5;
+            --primary-light-rgb: 175, 80, 229;
+            --success: #27ae60;
+            --success-rgb: 39, 174, 96;
+            --warning: #ff9800;
+            --warning-rgb: 255, 152, 0;
+            --danger: #e74c3c;
+            --info: #9b34db;
+            --gray-50: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-400: #ced4da;
+            --gray-800: #343a40;
+            --shadow: 0 2px 4px rgba(0,0,0,0.1);
+            --shadow-lg: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: white;
+            font-size: 14px;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        /* PANTALLAS */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* HEADER - COMPACTO Y FIJO */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            box-shadow: var(--shadow);
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 800;
+            text-align: center;
+            flex: 1;
+            padding: 0 5px;
+        }
+
+        .header-icon {
+            font-size: 20px;
+            min-width: 30px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* INDICADOR DE CONEXIÓN PEQUEÑO */
+        .connection-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .connected {
+            background-color: var(--success);
+        }
+
+        .disconnected {
+            background-color: var(--danger);
+        }
+
+        /* PANTALLA PRINCIPAL COMPACTA */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 10px;
+        }
+
+        .main-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        /* BOTONES PRINCIPALES - MÁS PEQUEÑOS */
+        .main-button {
+            width: 100%;
+            max-width: 280px;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .primary-button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .secondary-button {
+            background: linear-gradient(135deg, var(--info) 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .main-button:active {
+            transform: translateY(1px);
+        }
+
+        /* PANTALLA DE COLAS - OPTIMIZADA */
+        .colas-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .colas-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--gray-200);
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .colas-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .colas-count {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        /* TABLA DE COLAS - MÁS COMPACTA */
+        .colas-table {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            background: white;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 10px 8px;
+            font-weight: 800;
+            font-size: 12px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            padding: 12px 8px;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 12px;
+            text-align: center;
+            align-items: center;
+            cursor: pointer;
+            min-height: 45px;
+            transition: all 0.3s ease;
+        }
+
+        .table-row:hover {
+            background: var(--gray-50);
+        }
+
+        .table-row.selected {
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 0 0 2px var(--primary-dark);
+        }
+
+        /* NUEVOS ESTADOS DE COLA */
+        .table-row.in-progress {
+            background: linear-gradient(135deg, rgba(var(--warning-rgb), 0.15) 0%, rgba(var(--warning-rgb), 0.3) 100%);
+            border-left: 4px solid var(--warning);
+            color: #e65100;
+        }
+
+        .table-row.completed {
+            background: linear-gradient(135deg, rgba(var(--success-rgb), 0.15) 0%, rgba(var(--success-rgb), 0.3) 100%);
+            border-left: 4px solid var(--success);
+            color: #1b5e20;
+        }
+
+        .table-row.in-progress .cola-nombre,
+        .table-row.in-progress .cola-cantidad,
+        .table-row.in-progress .cola-avance {
+            color: #e65100;
+            font-weight: 700;
+        }
+
+        .table-row.completed .cola-nombre,
+        .table-row.completed .cola-cantidad,
+        .table-row.completed .cola-avance {
+            color: #1b5e20;
+            font-weight: 700;
+        }
+
+        .cola-nombre {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .cola-cantidad {
+            font-weight: 600;
+        }
+
+        .cola-avance {
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        /* BOTÓN ACCESO COLA - MÁS PEQUEÑO */
+        .access-button {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            margin: 4px 0;
+            flex-shrink: 0;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .access-button:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* PANTALLA DETALLE - SCROLL GENERAL */
+        .detalle-scroll-container {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 10px;
+        }
+
+        /* INFO ACTUAL - COMPACTA */
+        .current-info {
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .current-deposito {
+            font-size: 18px;
+            font-weight: 900;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .current-articulo {
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0.9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* CONTADORES - COMPACTOS */
+        .contadores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .contador-item {
+            padding: 8px;
+            border-radius: 8px;
+            background: white;
+            border: 1px solid var(--primary);
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .contador-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 4px;
+        }
+
+        .contador-valor {
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--primary);
+        }
+
+        /* INPUTS DE ESCANEO - COMPACTOS */
+        .scan-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .scan-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 700;
+            transition: all 0.3s;
+            background: white;
+            letter-spacing: 0.5px;
+        }
+
+        .scan-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(138, 11, 210, 0.3);
+        }
+
+        .scan-input.blink {
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { border-color: var(--gray-200); }
+            50% { border-color: var(--primary); }
+        }
+
+        .scan-input.valid {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .scan-input.error {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        /* BOTÓN SIGUIENTE SOLO - COMPACTO */
+        .siguiente-button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .siguiente-button:active {
+            transform: translateY(1px);
+        }
+
+        .siguiente-button:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* LISTA DE DEPÓSITOS CON ARTÍCULOS - 4 COLUMNAS */
+        .depositos-container {
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            background: white;
+            margin-bottom: 10px;
+        }
+
+        .depositos-header {
+            display: grid;
+            grid-template-columns: 1.2fr 2fr 0.8fr 0.8fr;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 10px 6px;
+            font-weight: 800;
+            font-size: 11px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .deposito-item {
+            display: grid;
+            grid-template-columns: 1.2fr 2fr 0.8fr 0.8fr;
+            padding: 10px 6px;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 11px;
+            text-align: center;
+            align-items: center;
+            cursor: pointer;
+            min-height: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .deposito-item:hover {
+            background: var(--gray-50);
+        }
+
+        .deposito-item.selected {
+            background: var(--primary-light);
+            color: white;
+            font-weight: 700;
+        }
+
+        .deposito-item.completed {
+            background: linear-gradient(135deg, rgba(var(--success-rgb), 0.15) 0%, rgba(var(--success-rgb), 0.3) 100%);
+            color: #155724;
+            border-left: 3px solid var(--success);
+        }
+
+        .deposito-item.in-progress {
+            background: linear-gradient(135deg, rgba(var(--warning-rgb), 0.15) 0%, rgba(var(--warning-rgb), 0.3) 100%);
+            color: #856404;
+            border-left: 3px solid var(--warning);
+        }
+
+        .deposito-nombre {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 12px;
+        }
+
+        .articulo-nombre {
+            text-align: left;
+            padding-left: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 11px;
+        }
+
+        /* FOOTER COMPACTO */
+        .footer {
+            text-align: center;
+            padding: 8px;
+            border-top: 1px solid var(--gray-200);
+            background: var(--gray-50);
+            border-radius: 0 0 8px 8px;
+            margin-top: 6px;
+        }
+
+        .usuario-info {
+            font-size: 11px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* INDICADOR DE ESTADO EN TIEMPO REAL */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .status-pending {
+            background: rgba(var(--warning-rgb), 0.1);
+            color: #e65100;
+            border: 1px solid rgba(var(--warning-rgb), 0.3);
+        }
+
+        .status-in-progress {
+            background: rgba(var(--warning-rgb), 0.2);
+            color: #e65100;
+            border: 1px solid var(--warning);
+        }
+
+        .status-completed {
+            background: rgba(var(--success-rgb), 0.2);
+            color: #1b5e20;
+            border: 1px solid var(--success);
+        }
+
+        /* SCROLLBAR DELGADA */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-dark);
+        }
+
+        /* NOTIFICACIONES COMPACTAS */
+        .notification {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 10px 12px;
+            background: var(--success);
+            color: white;
+            border-radius: 6px;
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            display: none;
+            font-size: 12px;
+            max-width: 80%;
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        /* LOADING COMPACTO */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            flex-direction: column;
+            gap: 15px;
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 16px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* MODALES COMPACTOS */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 300px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            font-size: 13px;
+        }
+
+        .modal h3 {
+            color: var(--primary);
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+</head>
+<body>
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <span id="loadingText">Cargando...</span>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE -->
+    <div class="notification" id="notification"></div>
+
+    <!-- MODAL SIN DATOS -->
+    <div id="warningModal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ SIN DATOS</h3>
+            <p style="margin: 12px 0; line-height: 1.4; font-size: 13px;">
+                No hay colas disponibles para hoy.<br>
+                Por favor, verifica la conexión o actualiza los datos.
+            </p>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button onclick="cerrarModal('warningModal')" style="flex:1; padding: 10px; background: #e0e0e0; border: none; border-radius: 6px; font-weight: 700;">CANCELAR</button>
+                <button onclick="actualizarDatos()" style="flex:1; padding: 10px; background: var(--primary); color: white; border: none; border-radius: 6px; font-weight: 700;">ACTUALIZAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL COLA EN USO -->
+    <div id="colaEnUsoModal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ COLA EN USO</h3>
+            <p style="margin: 12px 0; line-height: 1.4; font-size: 13px;">
+                Esta cola está siendo trabajada por <span id="usuarioEnCola">otro usuario</span>.<br>
+                ¿Deseas tomar control de la cola?
+            </p>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button onclick="cerrarModal('colaEnUsoModal')" style="flex:1; padding: 10px; background: #e0e0e0; border: none; border-radius: 6px; font-weight: 700;">CANCELAR</button>
+                <button onclick="tomarControlCola()" style="flex:1; padding: 10px; background: var(--warning); color: white; border: none; border-radius: 6px; font-weight: 700;">TOMAR CONTROL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL -->
+    <div id="mainScreen" class="screen active">
+        <div class="header">
+            <div class="header-icon" onclick="window.history.back()">←</div>
+            <div class="connection-indicator checking" id="firebaseIndicatorMain"></div>
+            <div style="width: 30px;"></div>
+        </div>
+        
+        <div class="main-content">
+            <h1 class="main-title">SISTEMA DE REPOSICIÓN</h1>
+            
+            <button class="main-button primary-button" onclick="mostrarPantalla('colas')">
+                📦 IR A LAS COLAS
+            </button>
+            
+            <button class="main-button secondary-button" onclick="actualizarDatos()">
+                🔄 ACTUALIZAR DATOS
+            </button>
+            
+            <div class="footer">
+                <div class="usuario-info">Usuario: <span id="usuarioDisplay">OPERARIO</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE COLAS -->
+    <div id="colasScreen" class="screen">
+        <div class="header">
+            <div class="header-icon" onclick="mostrarPantalla('main')">←</div>
+            <div class="header-title">COLAS DE REPOSICIÓN</div>
+            <div class="connection-indicator checking" id="firebaseIndicatorColas"></div>
+        </div>
+        
+        <div class="colas-content">
+            <div class="colas-header">
+                <div class="colas-title">Lista de Colas</div>
+                <div class="colas-count" id="colasCount">Total: 0</div>
+            </div>
+            
+            <div class="colas-table" id="colasTable">
+                <div class="table-header">
+                    <div>COLAS</div>
+                    <div>CANTIDAD</div>
+                    <div>AVANCE</div>
+                </div>
+            </div>
+            
+            <button class="access-button" id="accessButton" onclick="accederColaSeleccionada()">
+                ▶ ACCEDER A COLA SELECCIONADA
+            </button>
+        </div>
+    </div>
+
+    <!-- PANTALLA DETALLE DE COLA - CON SCROLL GENERAL -->
+    <div id="detalleScreen" class="screen">
+        <div class="header">
+            <div class="header-icon" onclick="salirDeCola()">←</div>
+            <div class="header-title">DETALLE DE COLA</div>
+            <div class="connection-indicator checking" id="firebaseIndicatorDetalle"></div>
+        </div>
+        
+        <!-- CONTENEDOR CON SCROLL GENERAL -->
+        <div class="detalle-scroll-container">
+            <!-- INFORMACIÓN ACTUAL -->
+            <div class="current-info">
+                <div class="current-deposito" id="currentDeposito">DEPÓSITO: -</div>
+                <div class="current-articulo" id="currentArticulo">Selecciona un artículo</div>
+            </div>
+            
+            <!-- CONTADORES -->
+            <div class="contadores">
+                <div class="contador-item">
+                    <div class="contador-label">TOTAL</div>
+                    <div class="contador-valor" id="cantidadTotal">0</div>
+                </div>
+                <div class="contador-item">
+                    <div class="contador-label">ESCANEADO</div>
+                    <div class="contador-valor" id="cantidadLeida">0</div>
+                </div>
+                <div class="contador-item">
+                    <div class="contador-label">PENDIENTE</div>
+                    <div class="contador-valor" id="cantidadPendiente">0</div>
+                </div>
+            </div>
+            
+            <!-- INPUTS DE ESCANEO -->
+            <div class="scan-inputs">
+                <input type="text" class="scan-input blink" id="depositoInput" 
+                       placeholder="📷 ESCANEAR DEPÓSITO" autocomplete="off">
+                <input type="text" class="scan-input" id="upcInput" 
+                       placeholder="📷 ESCANEAR CÓDIGO UPC" autocomplete="off" disabled>
+            </div>
+            
+            <!-- BOTÓN SIGUIENTE -->
+            <button class="siguiente-button" onclick="siguienteDeposito()">
+                ▶ SIGUIENTE
+            </button>
+            
+            <!-- LISTA DE DEPÓSITOS CON ARTÍCULOS -->
+            <div class="depositos-container">
+                <div class="depositos-header">
+                    <div>DEPÓSITO</div>
+                    <div>ARTÍCULO</div>
+                    <div>PLANIF.</div>
+                    <div>REPUESTO</div>
+                </div>
+                <div id="depositosList"></div>
+            </div>
+            
+            <!-- FOOTER -->
+            <div class="footer">
+                <div class="usuario-info">Usuario: <span id="usuarioDisplayDetalle">-</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT MEJORADO -->
+    <script>
+        // =============================================
+        // CONFIGURACIÓN FIREBASE
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAl6wzWg_opgBrZ4fe0golJ-fe-civk7RE",
+            authDomain: "reabastecimiento-d71a1.firebasestorage.app",
+            databaseURL: "https://reabastecimiento-d71a1-default-rtdb.firebaseio.com",
+            projectId: "reabastecimiento-d71a1",
+            storageBucket: "reabastecimiento-d71a1.firebasestorage.app",
+            messagingSenderId: "107012533068",
+            appId: "1:107012533068:web:3576d5e3a18a42dcaefde9"
+        };
+
+        // =============================================
+        // VARIABLES GLOBALES
+        // =============================================
+        let usuarioActual = localStorage.getItem('usuarioSokso') || 'OPERARIO_' + Math.floor(Math.random() * 1000);
+        let datosReposicion = {};
+        let colasData = {};
+        let colasActivas = {}; // Almacena qué usuario está en qué cola
+        let colaSeleccionada = null;
+        let colaActual = null;
+        let datosCola = {};
+        let itemsDepositos = [];
+        let itemActual = null;
+        let itemActualIndex = -1;
+        let depositoEscaneadoCorrectamente = false;
+        let firebaseApp, database;
+        let sessionId = generarSessionId();
+        let procesandoEscaneo = false;
+        let escuchandoColasActivas = false;
+        let miColaActivaRef = null;
+
+        // =============================================
+        // INICIALIZACIÓN
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Iniciando sistema...');
+            
+            // Mostrar usuario
+            document.getElementById('usuarioDisplay').textContent = usuarioActual;
+            document.getElementById('usuarioDisplayDetalle').textContent = usuarioActual;
+            
+            // Inicializar Firebase
+            inicializarFirebase();
+            
+            // Cargar datos iniciales
+            cargarDatosIniciales();
+            
+            // Configurar eventos
+            configurarEventosInput();
+        });
+
+        function inicializarFirebase() {
+            try {
+                firebaseApp = firebase.initializeApp(firebaseConfig);
+                database = firebase.database();
+                console.log('✅ Firebase inicializado');
+                verificarConexionFirebase();
+                
+                // Escuchar colas activas
+                escucharColasActivas();
+            } catch (error) {
+                console.error('❌ Error Firebase:', error);
+                if (error.code === 'app/duplicate-app') {
+                    firebaseApp = firebase.app();
+                    database = firebase.database();
+                    console.log('✅ Usando Firebase existente');
+                    verificarConexionFirebase();
+                    escucharColasActivas();
+                }
+            }
+        }
+
+        function verificarConexionFirebase() {
+            if (!database) return;
+            
+            const connectedRef = database.ref(".info/connected");
+            connectedRef.on("value", function(snap) {
+                const estado = snap.val() === true ? 'connected' : 'disconnected';
+                ['firebaseIndicatorMain', 'firebaseIndicatorColas', 'firebaseIndicatorDetalle'].forEach(id => {
+                    const indicator = document.getElementById(id);
+                    if (indicator) indicator.className = `connection-indicator ${estado}`;
+                });
+            });
+        }
+
+        function escucharColasActivas() {
+            if (escuchandoColasActivas || !database) return;
+            
+            const colasActivasRef = database.ref('colas_activas');
+            colasActivasRef.on('value', (snapshot) => {
+                colasActivas = snapshot.val() || {};
+                console.log('📊 Colas activas actualizadas:', colasActivas);
+                
+                // Actualizar vista de colas si está activa
+                if (document.getElementById('colasScreen').classList.contains('active')) {
+                    actualizarVistaColas();
+                }
+            });
+            
+            escuchandoColasActivas = true;
+        }
+
+        function configurarEventosInput() {
+            const depositoInput = document.getElementById('depositoInput');
+            const upcInput = document.getElementById('upcInput');
+            
+            if (depositoInput) {
+                depositoInput.addEventListener('input', function() {
+                    const valor = this.value.trim();
+                    if (valor.length >= 5) validarDeposito(valor);
+                });
+                
+                depositoInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        const valor = this.value.trim();
+                        if (valor.length >= 5) validarDeposito(valor);
+                    }
+                });
+            }
+            
+            if (upcInput) {
+                upcInput.addEventListener('input', function() {
+                    const upc = this.value.trim();
+                    if (upc.length >= 10 && !procesandoEscaneo) procesarEscaneoUPC(upc);
+                });
+            }
+        }
+
+        // =============================================
+        // NAVEGACIÓN ENTRE PANTALLAS
+        // =============================================
+        function mostrarPantalla(pantalla) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const pantallaElement = document.getElementById(pantalla + 'Screen');
+            if (pantallaElement) {
+                pantallaElement.classList.add('active');
+                if (pantalla === 'colas') actualizarVistaColas();
+                if (pantalla === 'detalle') inicializarDetalleCola();
+            }
+        }
+
+        function salirDeCola() {
+            if (colaActual) {
+                // Liberar la cola
+                if (miColaActivaRef) {
+                    miColaActivaRef.remove();
+                    miColaActivaRef = null;
+                }
+                
+                // Actualizar estado local
+                if (colasData[colaActual]) {
+                    colasData[colaActual].enUso = false;
+                    colasData[colaActual].usuarioActivo = null;
+                }
+                
+                colaActual = null;
+            }
+            mostrarPantalla('colas');
+        }
+
+        // =============================================
+        // FUNCIONES DE DATOS
+        // =============================================
+        async function cargarDatosIniciales() {
+            mostrarLoading(true, 'Cargando datos...');
+            try {
+                cargarDesdeCache();
+                await cargarDesdeFirebase();
+            } catch (error) {
+                console.error('Error:', error);
+                mostrarNotificacion('Error al cargar datos', false);
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function cargarDesdeCache() {
+            const cache = localStorage.getItem('cacheReposicion');
+            if (cache) {
+                try {
+                    const parsed = JSON.parse(cache);
+                    if (parsed.fecha === obtenerFechaActual()) {
+                        datosReposicion = parsed.datos;
+                        procesarDatosColas();
+                        console.log('📂 Datos cargados desde caché');
+                    }
+                } catch (error) {
+                    console.error('Error cargando caché:', error);
+                }
+            }
+        }
+
+        async function cargarDesdeFirebase() {
+            try {
+                const [recoleccionSnapshot, reposicionesSnapshot] = await Promise.all([
+                    database.ref('recolecciones').once('value'),
+                    database.ref('reposiciones').once('value')
+                ]);
+                
+                const recoleccionData = recoleccionSnapshot.val() || {};
+                const reposicionesData = reposicionesSnapshot.val() || {};
+                
+                procesarDatosCompletos(recoleccionData, reposicionesData);
+                console.log('✅ Datos sincronizados');
+                
+            } catch (error) {
+                throw new Error(`Firebase: ${error.message}`);
+            }
+        }
+
+        function procesarDatosCompletos(recoleccionData, reposicionesData) {
+            const nuevosDatos = {};
+            const fechaActual = obtenerFechaActual();
+            
+            // 1. Procesar recolecciones
+            const planificacion = {};
+            
+            Object.values(recoleccionData).forEach(registro => {
+                const fechaReg = normalizarFecha(registro.fecha);
+                if (fechaReg !== fechaActual) return;
+                
+                const cola = registro.cola_reposicion;
+                const deposito = registro.deposito_destino;
+                const upc = registro.upc;
+                const cantidad = parseInt(registro.cantidad_recolectada) || 0;
+                
+                if (!cola || !deposito || !upc || cantidad <= 0) return;
+                
+                const clave = `${cola}|${deposito}|${upc}`;
+                
+                if (!planificacion[clave]) {
+                    planificacion[clave] = {
+                        cola: cola,
+                        deposito: deposito,
+                        upc: upc,
+                        articulo: registro.descripcion || 'Sin descripción',
+                        cantidadPlanificada: cantidad
+                    };
+                } else {
+                    planificacion[clave].cantidadPlanificada += cantidad;
+                }
+            });
+            
+            // 2. Procesar escaneos
+            const escaneos = {};
+            
+            Object.values(reposicionesData || {}).forEach(escaneo => {
+                const fechaEsc = normalizarFecha(escaneo.fecha);
+                if (fechaEsc !== fechaActual) return;
+                
+                const clave = `${escaneo.cola}|${escaneo.deposito}|${escaneo.upc}`;
+                const cantidad = parseInt(escaneo.cantidad) || 1;
+                escaneos[clave] = (escaneos[clave] || 0) + cantidad;
+            });
+            
+            // 3. Construir estructura
+            Object.values(planificacion).forEach(item => {
+                const cola = item.cola;
+                const deposito = item.deposito;
+                const clave = `${cola}|${deposito}|${item.upc}`;
+                
+                if (!nuevosDatos[cola]) {
+                    nuevosDatos[cola] = { 
+                        items: [],
+                        totalPlanificado: 0,
+                        totalRepuesto: 0,
+                        completado: false
+                    };
+                }
+                
+                const cantidadRepuesta = escaneos[clave] || 0;
+                const completado = cantidadRepuesta >= item.cantidadPlanificada;
+                
+                // Agregar item
+                nuevosDatos[cola].items.push({
+                    deposito: deposito,
+                    articulo: item.articulo,
+                    upc: item.upc,
+                    cantidadPlanificada: item.cantidadPlanificada,
+                    cantidadRepuesta: cantidadRepuesta,
+                    completado: completado
+                });
+                
+                // Actualizar totales
+                nuevosDatos[cola].totalPlanificado += item.cantidadPlanificada;
+                nuevosDatos[cola].totalRepuesto += cantidadRepuesta;
+            });
+            
+            // Calcular si la cola está completada
+            Object.keys(nuevosDatos).forEach(cola => {
+                const colaData = nuevosDatos[cola];
+                colaData.completado = colaData.items.every(i => i.completado);
+            });
+            
+            datosReposicion = nuevosDatos;
+            
+            // Guardar en caché
+            localStorage.setItem('cacheReposicion', JSON.stringify({
+                datos: nuevosDatos,
+                fecha: fechaActual,
+                timestamp: Date.now()
+            }));
+            
+            procesarDatosColas();
+        }
+
+        function procesarDatosColas() {
+            colasData = {};
+            
+            // Ordenar colas por número
+            const colasOrdenadas = Object.keys(datosReposicion).sort((a, b) => {
+                const numA = parseInt(a.replace(/\D/g, '')) || 0;
+                const numB = parseInt(b.replace(/\D/g, '')) || 0;
+                return numA - numB;
+            });
+            
+            colasOrdenadas.forEach(cola => {
+                const datosCola = datosReposicion[cola];
+                if (datosCola) {
+                    // Verificar si la cola está siendo trabajada
+                    const enUso = colasActivas[cola] ? true : false;
+                    const usuarioActivo = colasActivas[cola] || null;
+                    
+                    colasData[cola] = {
+                        totalPlanificado: datosCola.totalPlanificado || 0,
+                        totalRepuesto: datosCola.totalRepuesto || 0,
+                        completado: datosCola.completado || false,
+                        enUso: enUso,
+                        usuarioActivo: usuarioActivo,
+                        items: datosCola.items || []
+                    };
+                }
+            });
+        }
+
+        // =============================================
+        // PANTALLA DE COLAS - MEJORADA CON ESTADOS VISUALES
+        // =============================================
+        function actualizarVistaColas() {
+            const table = document.getElementById('colasTable');
+            const accessButton = document.getElementById('accessButton');
+            
+            if (!table) return;
+            
+            // Limpiar tabla
+            const header = table.querySelector('.table-header');
+            table.innerHTML = '';
+            if (header) table.appendChild(header);
+            
+            if (Object.keys(colasData).length === 0) {
+                table.innerHTML += `
+                    <div class="table-row" style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #666; font-size: 13px;">
+                        📭 No hay colas activas para hoy
+                    </div>
+                `;
+                document.getElementById('colasCount').textContent = 'Total: 0';
+                if (accessButton) accessButton.disabled = true;
+                return;
+            }
+            
+            // Agregar filas
+            Object.keys(colasData).forEach(cola => {
+                const data = colasData[cola];
+                const row = document.createElement('div');
+                row.className = 'table-row';
+                
+                // Aplicar clases según estado
+                if (data.completado) {
+                    row.classList.add('completed');
+                } else if (data.enUso) {
+                    row.classList.add('in-progress');
+                }
+                
+                // Si es la cola seleccionada, agregar clase selected
+                if (cola === colaSeleccionada) {
+                    row.classList.add('selected');
+                }
+                
+                // Crear indicador de estado
+                let estadoHtml = '';
+                if (data.completado) {
+                    estadoHtml = '<span class="status-indicator status-completed">✓ COMPLETADA</span>';
+                } else if (data.enUso) {
+                    estadoHtml = `<span class="status-indicator status-in-progress">▶ EN PROGRESO (${data.usuarioActivo || 'Otro'})</span>`;
+                } else {
+                    estadoHtml = '<span class="status-indicator status-pending">⏳ PENDIENTE</span>';
+                }
+                
+                row.innerHTML = `
+                    <div class="cola-nombre">${cola} ${estadoHtml}</div>
+                    <div class="cola-cantidad">${data.totalPlanificado}</div>
+                    <div class="cola-avance">${data.totalRepuesto}/${data.totalPlanificado}</div>
+                `;
+                
+                row.onclick = () => seleccionarFilaCola(cola, row);
+                table.appendChild(row);
+            });
+            
+            document.getElementById('colasCount').textContent = `Total: ${Object.keys(colasData).length}`;
+            
+            // Actualizar estado del botón de acceso
+            if (accessButton) {
+                if (!colaSeleccionada) {
+                    accessButton.disabled = true;
+                } else {
+                    const colaData = colasData[colaSeleccionada];
+                    if (colaData && colaData.enUso && colaData.usuarioActivo !== usuarioActual) {
+                        accessButton.disabled = false;
+                        accessButton.innerHTML = '⚠️ COLA EN USO - ACCEDER DE TODAS FORMAS';
+                    } else {
+                        accessButton.disabled = false;
+                        accessButton.innerHTML = '▶ ACCEDER A COLA SELECCIONADA';
+                    }
+                }
+            }
+        }
+
+        function seleccionarFilaCola(cola, elemento) {
+            document.querySelectorAll('.table-row').forEach(row => row.classList.remove('selected'));
+            colaSeleccionada = cola;
+            elemento.classList.add('selected');
+            
+            // Actualizar botón de acceso
+            const accessButton = document.getElementById('accessButton');
+            if (accessButton) {
+                const colaData = colasData[cola];
+                if (colaData && colaData.enUso && colaData.usuarioActivo !== usuarioActual) {
+                    accessButton.innerHTML = '⚠️ COLA EN USO - ACCEDER DE TODAS FORMAS';
+                } else {
+                    accessButton.innerHTML = '▶ ACCEDER A COLA SELECCIONADA';
+                }
+                accessButton.disabled = false;
+            }
+        }
+
+        function accederColaSeleccionada() {
+            if (!colaSeleccionada) {
+                mostrarNotificacion('Selecciona una cola primero', false);
+                return;
+            }
+            
+            if (Object.keys(colasData).length === 0) {
+                mostrarModal('warningModal');
+                return;
+            }
+            
+            // Verificar si la cola está en uso por otro usuario
+            const colaData = colasData[colaSeleccionada];
+            if (colaData && colaData.enUso && colaData.usuarioActivo !== usuarioActual) {
+                // Mostrar modal de confirmación
+                document.getElementById('usuarioEnCola').textContent = colaData.usuarioActivo || 'otro usuario';
+                mostrarModal('colaEnUsoModal');
+                return;
+            }
+            
+            // Acceder directamente a la cola
+            entrarACola();
+        }
+
+        function tomarControlCola() {
+            cerrarModal('colaEnUsoModal');
+            entrarACola();
+        }
+
+        function entrarACola() {
+            colaActual = colaSeleccionada;
+            
+            // Marcar cola como activa en Firebase
+            if (database) {
+                miColaActivaRef = database.ref('colas_activas').child(colaActual);
+                miColaActivaRef.set(usuarioActual);
+                
+                // Configurar para eliminar si se desconecta
+                miColaActivaRef.onDisconnect().remove();
+            }
+            
+            mostrarPantalla('detalle');
+        }
+
+        // =============================================
+        // PANTALLA DETALLE
+        // =============================================
+        function inicializarDetalleCola() {
+            if (!colaActual || !colasData[colaActual]) {
+                mostrarNotificacion('Cola no válida', false);
+                setTimeout(() => mostrarPantalla('colas'), 2000);
+                return;
+            }
+            
+            // Preparar datos
+            datosCola = colasData[colaActual];
+            itemsDepositos = [];
+            
+            // Copiar y ordenar items
+            if (datosCola.items && datosCola.items.length > 0) {
+                itemsDepositos = [...datosCola.items];
+                
+                // Ordenar por depósito y luego por artículo
+                itemsDepositos.sort((a, b) => {
+                    if (a.deposito !== b.deposito) {
+                        return a.deposito.localeCompare(b.deposito);
+                    }
+                    return a.articulo.localeCompare(b.articulo);
+                });
+                
+                // Seleccionar primer item pendiente
+                seleccionarPrimerItemPendiente();
+            }
+            
+            actualizarListaItems();
+        }
+
+        function seleccionarPrimerItemPendiente() {
+            for (let i = 0; i < itemsDepositos.length; i++) {
+                const item = itemsDepositos[i];
+                if (!item.completado && item.cantidadRepuesta < item.cantidadPlanificada) {
+                    seleccionarItem(i);
+                    break;
+                }
+            }
+        }
+
+        function seleccionarItem(itemIndex) {
+            if (itemIndex >= itemsDepositos.length) return;
+            
+            itemActual = itemsDepositos[itemIndex];
+            itemActualIndex = itemIndex;
+            depositoEscaneadoCorrectamente = false;
+            
+            // Actualizar interfaz
+            document.getElementById('currentDeposito').textContent = `DEPÓSITO: ${itemActual.deposito}`;
+            document.getElementById('currentArticulo').textContent = itemActual.articulo;
+            document.getElementById('cantidadTotal').textContent = itemActual.cantidadPlanificada;
+            document.getElementById('cantidadLeida').textContent = itemActual.cantidadRepuesta;
+            document.getElementById('cantidadPendiente').textContent = 
+                itemActual.cantidadPlanificada - itemActual.cantidadRepuesta;
+            
+            // Preparar inputs
+            const depositoInput = document.getElementById('depositoInput');
+            const upcInput = document.getElementById('upcInput');
+            
+            if (depositoInput) {
+                depositoInput.value = '';
+                depositoInput.disabled = false;
+                depositoInput.className = 'scan-input blink';
+                
+                setTimeout(() => {
+                    depositoInput.focus();
+                    depositoInput.select();
+                }, 100);
+            }
+            
+            if (upcInput) {
+                upcInput.value = '';
+                upcInput.disabled = true;
+                upcInput.className = 'scan-input';
+            }
+            
+            actualizarListaItems();
+        }
+
+        function actualizarListaItems() {
+            const lista = document.getElementById('depositosList');
+            if (!lista) return;
+            
+            lista.innerHTML = '';
+            
+            itemsDepositos.forEach((item, index) => {
+                const fila = document.createElement('div');
+                fila.className = 'deposito-item';
+                
+                // Aplicar clases según estado
+                if (item.completado) {
+                    fila.classList.add('completed');
+                } else if (itemActual && item.deposito === itemActual.deposito && item.articulo === itemActual.articulo) {
+                    fila.classList.add('in-progress');
+                }
+                
+                // Si es el item actual, agregar clase selected
+                if (itemActual && item.deposito === itemActual.deposito && item.articulo === itemActual.articulo) {
+                    fila.classList.add('selected');
+                }
+                
+                fila.innerHTML = `
+                    <div class="deposito-nombre">${item.deposito}</div>
+                    <div class="articulo-nombre" title="${item.articulo}">${item.articulo}</div>
+                    <div>${item.cantidadPlanificada}</div>
+                    <div>${item.cantidadRepuesta}/${item.cantidadPlanificada}</div>
+                `;
+                
+                fila.onclick = () => seleccionarItem(index);
+                lista.appendChild(fila);
+            });
+        }
+
+        // =============================================
+        // FUNCIONES DE ESCANEO
+        // =============================================
+        function validarDeposito(deposito) {
+            if (!itemActual) {
+                mostrarNotificacion('Selecciona un artículo primero', false);
+                return;
+            }
+            
+            const depositoInput = document.getElementById('depositoInput');
+            const upcInput = document.getElementById('upcInput');
+            
+            if (deposito === itemActual.deposito) {
+                depositoEscaneadoCorrectamente = true;
+                
+                depositoInput.className = 'scan-input valid';
+                depositoInput.disabled = true;
+                
+                upcInput.disabled = false;
+                upcInput.className = 'scan-input blink';
+                
+                setTimeout(() => {
+                    upcInput.focus();
+                    upcInput.select();
+                }, 50);
+                
+                mostrarNotificacion('✅ Depósito correcto', true);
+                
+            } else {
+                depositoInput.className = 'scan-input error';
+                mostrarNotificacion(`❌ Error: Se esperaba ${itemActual.deposito}`, false);
+                
+                setTimeout(() => {
+                    depositoInput.className = 'scan-input blink';
+                    depositoInput.value = '';
+                    depositoInput.focus();
+                    depositoInput.select();
+                }, 1000);
+            }
+        }
+
+        async function procesarEscaneoUPC(upc) {
+            if (procesandoEscaneo) return;
+            if (!itemActual) return;
+            if (!depositoEscaneadoCorrectamente) return;
+            
+            // Validar UPC
+            if (itemActual.upc !== upc) {
+                mostrarNotificacion('❌ UPC incorrecto', false);
+                
+                const upcInput = document.getElementById('upcInput');
+                if (upcInput) {
+                    upcInput.className = 'scan-input error';
+                    setTimeout(() => {
+                        upcInput.className = 'scan-input blink';
+                        upcInput.value = '';
+                        upcInput.focus();
+                        upcInput.select();
+                    }, 1000);
+                }
+                return;
+            }
+            
+            procesandoEscaneo = true;
+            
+            try {
+                // Validar límite
+                const nuevoTotal = itemActual.cantidadRepuesta + 1;
+                if (nuevoTotal > itemActual.cantidadPlanificada) {
+                    mostrarNotificacion('⚠️ Cantidad completa', false);
+                    procesandoEscaneo = false;
+                    return;
+                }
+                
+                // Guardar en Firebase
+                await guardarEscaneoFirebase();
+                
+                // Actualizar localmente
+                itemActual.cantidadRepuesta = nuevoTotal;
+                itemActual.completado = nuevoTotal >= itemActual.cantidadPlanificada;
+                
+                // Actualizar datos globales
+                if (datosReposicion[colaActual]?.items) {
+                    const itemGlobal = datosReposicion[colaActual].items.find(
+                        i => i.deposito === itemActual.deposito && i.upc === itemActual.upc
+                    );
+                    if (itemGlobal) {
+                        itemGlobal.cantidadRepuesta = nuevoTotal;
+                        itemGlobal.completado = itemActual.completado;
+                    }
+                    datosReposicion[colaActual].totalRepuesto += 1;
+                    
+                    // Actualizar caché
+                    localStorage.setItem('cacheReposicion', JSON.stringify({
+                        datos: datosReposicion,
+                        fecha: obtenerFechaActual(),
+                        timestamp: Date.now()
+                    }));
+                }
+                
+                // Actualizar UI
+                document.getElementById('cantidadLeida').textContent = nuevoTotal;
+                document.getElementById('cantidadPendiente').textContent = 
+                    itemActual.cantidadPlanificada - nuevoTotal;
+                
+                mostrarNotificacion(`✅ ${nuevoTotal}/${itemActual.cantidadPlanificada}`, true);
+                
+                // Si completó
+                if (itemActual.completado) {
+                    setTimeout(() => siguienteItem(), 800);
+                }
+                
+                // Preparar para próximo escaneo
+                const upcInput = document.getElementById('upcInput');
+                if (upcInput) {
+                    upcInput.value = '';
+                    setTimeout(() => {
+                        upcInput.focus();
+                        upcInput.select();
+                    }, 100);
+                }
+                
+                actualizarListaItems();
+                
+            } catch (error) {
+                console.error('Error guardando escaneo:', error);
+                mostrarNotificacion('Error al guardar', false);
+            } finally {
+                procesandoEscaneo = false;
+            }
+        }
+
+        async function guardarEscaneoFirebase() {
+            const ref = database.ref('reposiciones');
+            const now = new Date();
+            
+            await ref.push({
+                usuario: usuarioActual,
+                cola: colaActual,
+                deposito: itemActual.deposito,
+                descripcion: itemActual.articulo,
+                upc: itemActual.upc,
+                cantidad: 1,
+                fecha: now.toLocaleDateString('es-ES'),
+                hora: now.toLocaleTimeString('es-ES'),
+                timestamp: now.getTime(),
+                sessionId: sessionId,
+                dispositivo: 'MC9300'
+            });
+        }
+
+        function siguienteItem() {
+            // Buscar siguiente item pendiente
+            for (let i = itemActualIndex + 1; i < itemsDepositos.length; i++) {
+                const item = itemsDepositos[i];
+                if (!item.completado && item.cantidadRepuesta < item.cantidadPlanificada) {
+                    seleccionarItem(i);
+                    return;
+                }
+            }
+            
+            // Si no hay más items pendientes, verificar si toda la cola está completada
+            const colaCompletada = itemsDepositos.every(item => item.completado);
+            
+            if (colaCompletada) {
+                // Liberar la cola
+                if (miColaActivaRef) {
+                    miColaActivaRef.remove();
+                    miColaActivaRef = null;
+                }
+                
+                mostrarNotificacion('🎉 ¡Cola completada!', true);
+                setTimeout(() => mostrarPantalla('colas'), 2000);
+            } else {
+                mostrarNotificacion('No hay más items pendientes en secuencia', true);
+            }
+        }
+
+        function siguienteDeposito() {
+            siguienteItem();
+        }
+
+        // =============================================
+        // FUNCIONES UTILITARIAS
+        // =============================================
+        function mostrarNotificacion(mensaje, esExito = true) {
+            const notificacion = document.getElementById('notification');
+            if (notificacion) {
+                notificacion.textContent = mensaje;
+                notificacion.className = `notification ${esExito ? '' : 'error'}`;
+                notificacion.style.display = 'block';
+                
+                setTimeout(() => {
+                    notificacion.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        function mostrarLoading(mostrar, texto = 'Cargando...') {
+            const overlay = document.getElementById('loadingOverlay');
+            const textEl = document.getElementById('loadingText');
+            
+            if (overlay) overlay.style.display = mostrar ? 'flex' : 'none';
+            if (textEl) textEl.textContent = texto;
+        }
+
+        function mostrarModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function cerrarModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+        }
+
+        function actualizarDatos() {
+            mostrarLoading(true, 'Actualizando datos...');
+            setTimeout(async () => {
+                try {
+                    await cargarDesdeFirebase();
+                    mostrarLoading(false);
+                    mostrarNotificacion('✅ Datos actualizados', true);
+                    if (document.getElementById('colasScreen').classList.contains('active')) {
+                        actualizarVistaColas();
+                    }
+                } catch (error) {
+                    mostrarLoading(false);
+                    mostrarNotificacion('Error al actualizar', false);
+                }
+            }, 500);
+        }
+
+        function obtenerFechaActual() {
+            const hoy = new Date();
+            const dia = String(hoy.getDate()).padStart(2, '0');
+            const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+            const año = hoy.getFullYear();
+            return `${dia}/${mes}/${año}`;
+        }
+
+        function normalizarFecha(fecha) {
+            if (!fecha) return null;
+            if (typeof fecha === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(fecha)) {
+                const partes = fecha.split('/');
+                if (partes.length === 3) {
+                    return `${partes[0].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[2]}`;
+                }
+            }
+            return null;
+        }
+
+        function generarSessionId() {
+            return `${usuarioActual}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        }
+
+        // =============================================
+        // FUNCIONES GLOBALES
+        // =============================================
+        window.actualizarDatos = actualizarDatos;
+        window.siguienteDeposito = siguienteDeposito;
+        window.cerrarModal = cerrarModal;
+    </script>
+</body>
+</html>

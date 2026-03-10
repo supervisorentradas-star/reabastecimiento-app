@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📦 Recolección SOKSO</title>
+    
+    <!-- Meta tags para PWA -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#6600a1">
+    
+    <style>
+        /* ===== RESET MOBILE-FIRST ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+
+        html {
+            font-size: 16px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: white;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            padding: 0;
+            overscroll-behavior-y: none;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            color: #333;
+        }
+
+        /* ===== HEADER DEL SISTEMA ===== */
+        .system-header {
+            background: linear-gradient(135deg, #6600a1, #55008a);
+            color: white;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .back-button:active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(0.95);
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .connection-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #27ae60;
+        }
+
+        .connection-dot.offline {
+            background: #e74c3c;
+        }
+
+        /* ===== APP CONTAINER ===== */
+        .app-container {
+            width: 100%;
+            height: calc(100% - 60px);
+            background: white;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== STATUS BAR ===== */
+        .status-bar {
+            height: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e1e8ed;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            font-size: 11px;
+            color: #666;
+            flex-shrink: 0;
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== APP CONTENT ===== */
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 15px;
+            background: #f8f9fa;
+        }
+
+        .content-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #6600a1;
+        }
+
+        /* ===== CARD STYLES ===== */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e1e8ed;
+            transition: all 0.3s ease;
+        }
+
+        .card:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .card-badge {
+            background: #6600a1;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* ===== BUTTON STYLES ===== */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 48px;
+            width: 100%;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6600a1, #55008a);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #2c3e50;
+            border: 1px solid #e1e8ed;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #219653);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #6600a1;
+            border: 2px solid #6600a1;
+        }
+
+        /* ===== GRID LAYOUTS ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        /* ===== FORM ELEMENTS ===== */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 13px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: white;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        /* 🔥 CORRECCIÓN: Campo de escaneo siempre visible con fondo naranja */
+        .scan-field-active {
+            background-color: #fff8e1 !important;
+            border-color: #ff9800 !important;
+            box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.2) !important;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 152, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); }
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #6600a1;
+            box-shadow: 0 0 0 3px rgba(102, 0, 161, 0.1);
+        }
+
+        /* ===== BOTTOM NAVIGATION ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: white;
+            border-top: 1px solid #e1e8ed;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            color: #95a5a6;
+            text-decoration: none;
+            font-size: 11px;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+            border: none;
+            background: none;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: #6600a1;
+        }
+
+        .nav-icon {
+            font-size: 18px;
+            margin-bottom: 3px;
+        }
+
+        /* ===== LOADING STATES ===== */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #6600a1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== LIST STYLES ===== */
+        .list {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .list-item {
+            padding: 14px;
+            border-bottom: 1px solid #e1e8ed;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+            min-height: 56px;
+        }
+
+        .list-item:active {
+            background: #f8f9fa;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item.current {
+            background: #e8f4fd;
+            border-left: 4px solid #6600a1;
+        }
+
+        .list-item.completed {
+            background: #d5f4e6;
+        }
+
+        .list-item.not-found {
+            background: #fde8e8;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .list-item-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6600a1;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .list-item-content {
+            flex: 1;
+        }
+
+        .list-item-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+            font-size: 14px;
+        }
+
+        .list-item-subtitle {
+            font-size: 11px;
+            color: #95a5a6;
+        }
+
+        .list-item-badge {
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .badge-success {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .badge-warning {
+            background: #fef5e7;
+            color: #f39c12;
+        }
+
+        .badge-danger {
+            background: #fde8e8;
+            color: #e74c3c;
+        }
+
+        .badge-info {
+            background: #e8f4fd;
+            color: #6600a1;
+        }
+
+        /* ===== PROGRESS INDICATORS ===== */
+        .progress-bar {
+            height: 6px;
+            background: #e1e8ed;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6600a1, #55008a);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            color: #95a5a6;
+            text-align: center;
+        }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .toast {
+            background: white;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: toastSlideIn 0.3s ease-out;
+            border-left: 4px solid #6600a1;
+        }
+
+        .toast.success {
+            border-left-color: #27ae60;
+        }
+
+        .toast.error {
+            border-left-color: #e74c3c;
+        }
+
+        .toast.warning {
+            border-left-color: #f39c12;
+        }
+
+        .toast-icon {
+            font-size: 18px;
+        }
+
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== MODAL STYLES ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .modal-container {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 15px;
+            overflow: hidden;
+            animation: modalSlideUp 0.3s ease-out;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        @keyframes modalSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 18px;
+            background: linear-gradient(135deg, #6600a1, #55008a);
+            color: white;
+            text-align: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 15px;
+            background: #f8f9fa;
+            border-top: 1px solid #e1e8ed;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* ===== TABS ===== */
+        .tabs-header {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 15px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: #95a5a6;
+            font-weight: 700;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        /* 🔥 CORRECCIÓN: Botones de modo más intensos */
+        .tab-button.active {
+            background: white;
+            color: #6600a1;
+            box-shadow: 0 3px 10px rgba(102, 0, 161, 0.3);
+            font-weight: 800;
+            border: 2px solid #6600a1;
+        }
+
+        .tab-button.active#modeUnit {
+            background: linear-gradient(135deg, #27ae60, #219653);
+            color: white;
+            border: none;
+        }
+
+        .tab-button.active#modeBatch {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            border: none;
+        }
+
+        /* 🔥 CORRECCIÓN: Estilo para descripción del artículo */
+        .deposit-description {
+            font-weight: 700;
+            color: #006400;
+            font-size: 14px;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        /* ===== SCANNER STYLES ===== */
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            background: #000;
+        }
+
+        .scanner-viewfinder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 2px solid #6600a1;
+            border-radius: 15px;
+            box-shadow: 0 0 0 1000px rgba(0,0,0,0.5);
+        }
+
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #6600a1;
+            animation: scan 2s infinite linear;
+            box-shadow: 0 0 8px #6600a1;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* ===== UTILITY CLASSES ===== */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-1 { margin-top: 8px; }
+        .mt-2 { margin-top: 15px; }
+        .mb-1 { margin-bottom: 8px; }
+        .mb-2 { margin-bottom: 15px; }
+        .p-1 { padding: 8px; }
+        .p-2 { padding: 15px; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 360px) {
+            html {
+                font-size: 14px;
+            }
+            
+            .btn {
+                padding: 12px;
+                font-size: 14px;
+            }
+            
+            .card {
+                padding: 12px;
+            }
+            
+            .app-content {
+                padding: 12px;
+            }
+        }
+
+        /* ===== SAFARI FIXES ===== */
+        @supports (-webkit-touch-callout: none) {
+            .app-container {
+                min-height: -webkit-fill-available;
+            }
+        }
+    </style>
+    
+    <!-- Firebase SDK (Solo si no está ya cargado) -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+</head>
+<body>
+    <!-- System Header -->
+    <div class="system-header">
+        <div class="header-left">
+            <button class="back-button" onclick="volverAlMenu()">←</button>
+            <div class="header-title">
+                <span>📦</span>
+                <span>Recolección SOKSO</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-badge" id="userBadge">
+                <span>👤</span>
+                <span id="userName">Cargando...</span>
+            </div>
+            <div class="connection-status">
+                <div class="connection-dot" id="connectionDot"></div>
+                <span id="connectionText">Online</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-left">
+            <span id="currentDate">--/--/----</span>
+            <span id="currentTime">00:00</span>
+        </div>
+        <div class="status-right">
+            <span id="batteryLevel">100%</span>
+            <span>📶</span>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div class="app-container">
+        <!-- App Content -->
+        <div class="app-content" id="appContent">
+            <!-- Contenido se carga dinámicamente aquí -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <div id="loadingText">Cargando sistema...</div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <button class="nav-item active" data-page="rutas">
+                <span class="nav-icon">📊</span>
+                <span>Rutas</span>
+            </button>
+            <button class="nav-item" data-page="colas">
+                <span class="nav-icon">📋</span>
+                <span>Colas</span>
+            </button>
+            <button class="nav-item" data-page="picking">
+                <span class="nav-icon">📦</span>
+                <span>Picking</span>
+            </button>
+            <button class="nav-item" data-page="config">
+                <span class="nav-icon">⚙️</span>
+                <span>Config</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scanner Modal -->
+    <div class="modal-overlay" id="scannerModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 style="margin: 0; font-size: 16px;">🔍 Escanear Código</h3>
+            </div>
+            <div class="modal-body">
+                <div class="scanner-container">
+                    <div class="scanner-viewfinder">
+                        <div class="scanner-line"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <input type="text" 
+                           id="manualUPC" 
+                           class="form-input" 
+                           placeholder="Ingresa UPC manualmente y presiona Enter"
+                           autocomplete="off"
+                           style="text-align: center;">
+                </div>
+                <button class="btn btn-danger" onclick="closeScanner()" style="width: 100%;">
+                    ❌ Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quantity Modal -->
+    <div class="modal-overlay" id="quantityModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 style="margin: 0; font-size: 16px;">📦 Ingresar Cantidad</h3>
+            </div>
+            <div class="modal-body">
+                <div class="card mb-2">
+                    <div class="card-header">
+                        <div class="card-title" id="modalItemTitle">Depósito</div>
+                        <div class="card-badge" id="modalItemBadge">0/0</div>
+                    </div>
+                    <div id="modalItemInfo" style="font-size: 13px; color: #666; margin-bottom: 15px;">
+                        Información del item
+                    </div>
+                    <div class="form-group">
+                        <input type="number" 
+                               id="quantityInput" 
+                               class="form-input" 
+                               min="1" 
+                               max="1000" 
+                               value="1" 
+                               autofocus
+                               inputmode="numeric"
+                               style="font-size: 20px; text-align: center; font-weight: bold;">
+                    </div>
+                    <div class="grid-2 mb-2">
+                        <button class="btn btn-secondary" onclick="adjustQuantity(-1)">-1</button>
+                        <button class="btn btn-secondary" onclick="adjustQuantity(1)">+1</button>
+                        <button class="btn btn-secondary" onclick="adjustQuantity(-10)">-10</button>
+                        <button class="btn btn-secondary" onclick="adjustQuantity(10)">+10</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-danger" onclick="closeQuantityModal()">
+                        Cancelar
+                    </button>
+                    <button class="btn btn-success" onclick="confirmQuantity()">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Config -->
+    <script>
+        // Configuración de Firebase (misma que en index.html)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAl6wzWg_opgBrZ4fe0golJ-fe-civk7RE",
+            authDomain: "reabastecimiento-d71a1.firebaseapp.com",
+            databaseURL: "https://reabastecimiento-d71a1-default-rtdb.firebaseio.com",
+            projectId: "reabastecimiento-d71a1",
+            storageBucket: "reabastecimiento-d71a1.firebasestorage.app",
+            messagingSenderId: "107012533068",
+            appId: "1:107012533068:web:3576d5e3a18a42dcaefde9"
+        };
+        
+        // Usar la app de Firebase ya inicializada si existe, sino inicializar
+        let firebaseApp;
+        let database;
+        
+        try {
+            firebaseApp = firebase.app();
+            database = firebase.database();
+            console.log('✅ Firebase ya estaba inicializado');
+        } catch (e) {
+            console.log('⚠️ Firebase no inicializado, inicializando...');
+            firebaseApp = firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+        }
+    </script>
+    
+    <!-- Main App Script -->
+    <script src="app-mobile.js?v=2.8.0"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('sw.js').then(function(registration) {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, function(err) {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

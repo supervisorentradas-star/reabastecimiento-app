@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Separación - REABASTECIMIENTO</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: white;
+            padding: 10px;
+            color: black;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            height: calc(100vh - 20px);
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-center {
+            flex: 1;
+            text-align: center;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h1 {
+            color: #6600a1;
+            font-size: 18px;
+            margin: 0;
+        }
+        .connection-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .connected {
+            background-color: #27ae60;
+        }
+        .disconnected {
+            background-color: #e74c3c;
+        }
+        .checking {
+            background-color: #f39c12;
+        }
+        .data-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            /* ALTURA REDUCIDA PARA DEJAR ESPACIO PARA EL BOTÓN */
+            max-height: calc(100vh - 240px);
+            margin-bottom: 10px;
+        }
+        .load-section {
+            margin-bottom: 8px;
+        }
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 11px;
+            background: #6600a1;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .scan-section {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            text-align: center;
+            border: 1px dashed #bdc3c7;
+        }
+        .upc-input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #6600a1;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 8px;
+            background: white;
+        }
+        .refresh-btn {
+            background: #6600a1;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+        .result-section {
+            background: #e8f4fc;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #6600a1;
+            flex: 1;
+            overflow-y: auto;
+        }
+        /* TITULO ELIMINADO */
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* CAMBIADO DE 3 A 2 COLUMNAS */
+            gap: 5px;
+            margin: 6px 0;
+        }
+        .result-cell {
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            border: 1px solid #ddd;
+        }
+        .result-label {
+            font-size: 9px;
+            color: #7f8c8d;
+            margin-bottom: 2px;
+        }
+        .result-value {
+            font-size: 11px;
+            color: #6600a1;
+        }
+        .deposito-display {
+            background: #6600a1;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 6px 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .articulo-info {
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            margin-top: 6px;
+            text-align: center;
+            color: #6600a1; /* CAMBIADO A COLOR PRINCIPAL */
+            font-size: 12px; /* AUMENTADO TAMAÑO */
+            border: 1px solid #ddd;
+            font-weight: bold; /* PONER EN NEGRITA */
+        }
+        .status-section {
+            margin: 6px 0;
+            padding: 5px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .cache-info {
+            font-size: 9px;
+            color: #7f8c8d;
+            text-align: center;
+            margin-top: 6px;
+        }
+        .footer {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+            /* GARANTIZAR QUE EL FOOTER SEA VISIBLE */
+            flex-shrink: 0;
+        }
+        .back-button {
+            background: #6600a1;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            font-weight: bold;
+            /* ASEGURAR QUE EL BOTÓN SEA CLARAMENTE VISIBLE */
+            margin-bottom: 8px;
+        }
+        .hidden {
+            display: none;
+        }
+        
+        /* NUEVO CONTENEDOR PARA LA INFORMACIÓN DE CACHE DEBAJO DEL BOTÓN */
+        .footer-info {
+            text-align: center;
+            font-size: 9px;
+            color: #7f8c8d;
+            padding: 4px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- CABECERA REORGANIZADA Y COMPACTA -->
+        <div class="header">
+            <div class="header-left">
+                <button class="btn-small" onclick="cargarDatosDesdeFirebase()">Actualizar Sloting</button>
+            </div>
+            <div class="header-center">
+                <h1>SEPARACIÓN</h1>
+            </div>
+            <div class="header-right">
+                <div id="firebaseIndicator" class="connection-indicator checking"></div>
+                <div class="status-section status-info" id="dataStatus">
+                    Cargando...
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN DE DATOS CON SCROLL HABILITADO -->
+        <div class="data-section">
+            <!-- SECCIÓN DE ESCANEO -->
+            <div class="scan-section">
+                <h3>ESCANEAR CÓDIGO UPC</h3>
+                <input type="text" 
+                       id="upcInput" 
+                       class="upc-input" 
+                       placeholder="Escanear código UPC" 
+                       autocomplete="off">
+                
+                <button class="refresh-btn" onclick="limpiarConsulta()">↻</button>
+            </div>
+
+            <!-- SECCIÓN DE RESULTADOS -->
+            <div class="result-section hidden" id="resultSection">
+                <!-- TITULO ELIMINADO: "REPORTE DE REABASTECIMIENTO" -->
+                
+                <!-- DEPÓSITO AHORA VA PRIMERO -->
+                <div class="deposito-display" id="resultDeposito">-</div>
+                
+                <!-- GRID DE 2 COLUMNAS PARA PAS Y BLOQUE -->
+                <div class="result-grid">
+                    <div class="result-cell">
+                        <div class="result-label">PAS</div>
+                        <div class="result-value" id="resultPas">-</div>
+                    </div>
+                    <div class="result-cell">
+                        <div class="result-label">BLOQUE</div>
+                        <div class="result-value" id="resultBloque">-</div>
+                    </div>
+                </div>
+
+                <!-- ARTÍCULO EN NEGRITA -->
+                <div class="articulo-info" id="resultArticulo">-</div>
+            </div>
+        </div>
+
+        <!-- BOTÓN VOLVER AL PRINCIPAL E INFORMACIÓN DE CACHE -->
+        <div class="footer">
+            <button class="back-button" onclick="volverAlPrincipal()">
+                ↩️ Volver a Interfaz
+            </button>
+            
+            <!-- INFORMACIÓN DE CACHE MOVIDA AQUÍ -->
+            <div class="footer-info" id="cacheInfo">
+                Última actualización: No disponible
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= CONFIGURACIÓN FIREBASE =================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAl6wzWg_opgBrZ4fe0golJ-fe-civk7RE",
+            authDomain: "reabastecimiento-d71a1.firebaseapp.com",
+            databaseURL: "https://reabastecimiento-d71a1-default-rtdb.firebaseio.com",
+            projectId: "reabastecimiento-d71a1",
+            storageBucket: "reabastecimiento-d71a1.firebasestorage.app",
+            messagingSenderId: "107012533068",
+            appId: "1:107012533068:web:3576d5e3a18a42dcaefde9"
+        };
+
+        // ✅ CACHE EXTENDIDO A 7 DÍAS
+        const CACHE_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 DÍAS
+
+        // ================= VARIABLES GLOBALES =================
+        let datosSloting = {};
+        let ultimaActualizacion = null;
+
+        // ================= INICIALIZAR FIREBASE =================
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ================= INICIALIZACIÓN OPTIMIZADA =================
+        window.addEventListener('load', function() {
+            inicializarFirebase();
+            
+            // ✅ SIEMPRE CARGAR DESDE CACHE PRIMERO
+            if (!cargarDatosDesdeCache()) {
+                mostrarEstado('📥 Cargando datos iniciales...', 'info');
+                cargarDatosDesdeFirebase();
+            } else {
+                mostrarEstado(`✅ ${Object.keys(datosSloting).length} registros (CACHE)`, 'success');
+            }
+            
+            document.getElementById('upcInput').addEventListener('input', function(e) {
+                const upc = e.target.value.trim();
+                if (upc.length >= 8) {
+                    consultarDestino(upc);
+                }
+            });
+
+            document.getElementById('upcInput').focus();
+        });
+
+        // ================= CONEXIÓN FIREBASE =================
+        function inicializarFirebase() {
+            try {
+                verificarConexionFirebase();
+            } catch (error) {
+                document.getElementById('firebaseIndicator').className = 'connection-indicator disconnected';
+            }
+        }
+
+        function verificarConexionFirebase() {
+            const connectedRef = database.ref(".info/connected");
+            connectedRef.on("value", function(snap) {
+                if (snap.val() === true) {
+                    document.getElementById('firebaseIndicator').className = 'connection-indicator connected';
+                } else {
+                    document.getElementById('firebaseIndicator').className = 'connection-indicator disconnected';
+                }
+            });
+        }
+
+        // ================= CARGA DE DATOS OPTIMIZADA =================
+        async function cargarDatosDesdeFirebase() {
+            try {
+                mostrarEstado('📥 Actualizando sloting...', 'info');
+                
+                const snapshot = await database.ref('sloting').once('value');
+                const datosFirebase = snapshot.val();
+                
+                if (!datosFirebase || Object.keys(datosFirebase).length === 0) {
+                    throw new Error('No hay datos de sloting en Firebase. Contacta al administrador.');
+                }
+                
+                datosSloting = datosFirebase;
+                ultimaActualizacion = new Date();
+                
+                // Guardar en cache local
+                guardarEnCache(datosSloting);
+                mostrarEstado(`✅ ${Object.keys(datosSloting).length} registros actualizados`, 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                mostrarEstado(`❌ ${error.message}`, 'error');
+                
+                // Si falla, mantener los datos del cache si existen
+                if (Object.keys(datosSloting).length === 0) {
+                    cargarDatosDesdeCache();
+                }
+            }
+        }
+
+        // ================= SISTEMA DE CACHE MEJORADO =================
+        function cargarDatosDesdeCache() {
+            try {
+                const cacheData = localStorage.getItem('cacheSloting');
+                const cacheTime = localStorage.getItem('cacheSlotingTime');
+                
+                if (cacheData && cacheTime) {
+                    const ahora = new Date().getTime();
+                    const tiempoTranscurrido = ahora - parseInt(cacheTime);
+                    
+                    if (tiempoTranscurrido < CACHE_DURATION) {
+                        datosSloting = JSON.parse(cacheData);
+                        ultimaActualizacion = new Date(parseInt(cacheTime));
+                        actualizarInfoCache();
+                        return true;
+                    } else {
+                        // Cache expirado - limpiar automáticamente
+                        localStorage.removeItem('cacheSloting');
+                        localStorage.removeItem('cacheSlotingTime');
+                    }
+                }
+                return false;
+            } catch (error) {
+                console.error('Error cargando cache:', error);
+                return false;
+            }
+        }
+
+        function guardarEnCache(datos) {
+            try {
+                localStorage.setItem('cacheSloting', JSON.stringify(datos));
+                localStorage.setItem('cacheSlotingTime', new Date().getTime().toString());
+                actualizarInfoCache();
+            } catch (error) {
+                console.error('Error guardando cache:', error);
+            }
+        }
+
+        function actualizarInfoCache() {
+            const infoDiv = document.getElementById('cacheInfo');
+            if (ultimaActualizacion) {
+                const ahora = new Date();
+                const diffMs = ahora - ultimaActualizacion;
+                const diffMins = Math.floor(diffMs / 60000);
+                const diffHours = Math.floor(diffMs / 3600000);
+                const diffDays = Math.floor(diffMs / (24 * 3600000));
+                
+                let textoTiempo;
+                if (diffDays > 0) {
+                    textoTiempo = `Hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
+                } else if (diffHours > 0) {
+                    textoTiempo = `Hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
+                } else if (diffMins > 0) {
+                    textoTiempo = `Hace ${diffMins} minuto${diffMins > 1 ? 's' : ''}`;
+                } else {
+                    textoTiempo = 'Recién actualizado';
+                }
+                
+                infoDiv.textContent = `Sloting: ${Object.keys(datosSloting).length} registros | ${textoTiempo}`;
+            }
+        }
+
+        // ================= CONSULTA DE DESTINO =================
+        function consultarDestino(upc) {
+            // Limpiar espacios y caracteres especiales
+            upc = upc.trim().replace(/\s/g, '');
+            
+            const resultado = datosSloting[upc];
+            const resultSection = document.getElementById('resultSection');
+            
+            if (!resultado) {
+                mostrarEstado('❌ UPC no encontrado', 'error');
+                resultSection.classList.add('hidden');
+                return;
+            }
+            
+            const info = extraerInformacionDeposito(resultado.deposito);
+            
+            // MOSTRAR DEPÓSITO PRIMERO
+            document.getElementById('resultDeposito').textContent = resultado.deposito;
+            
+            // MOSTRAR PAS Y BLOQUE (NIVEL ELIMINADO)
+            document.getElementById('resultPas').textContent = info.ruta;
+            document.getElementById('resultBloque').textContent = info.bloque;
+            
+            // MOSTRAR ARTÍCULO EN NEGRITA
+            document.getElementById('resultArticulo').textContent = `Artículo: ${resultado.articulo}`;
+            
+            resultSection.classList.remove('hidden');
+            mostrarEstado('✅ Encontrado', 'success');
+            
+            // Auto-limpiar después de mostrar resultados
+            setTimeout(() => {
+                document.getElementById('upcInput').value = '';
+            }, 800);
+        }
+
+        function extraerInformacionDeposito(deposito) {
+            let ruta = '';
+            let bloque = '';
+            
+            // Extraer ruta
+            const matchRuta = deposito.match(/(?:P)?(\d+)/);
+            if (matchRuta) {
+                ruta = matchRuta[1].replace(/^0+/, '');
+            }
+            
+            // Extraer número de depósito
+            const matchNumero = deposito.match(/-(\d+)-/);
+            let numeroDeposito = 0;
+            if (matchNumero) {
+                numeroDeposito = parseInt(matchNumero[1]);
+            } else {
+                // Alternativa para formato 8-009-3-A
+                const matchAlt = deposito.match(/-(\d+)/);
+                if (matchAlt) {
+                    numeroDeposito = parseInt(matchAlt[1]);
+                }
+            }
+            
+            // Determinar bloque según reglas
+            const rutaNum = parseInt(ruta);
+            if (rutaNum >= 1 && rutaNum <= 8) {
+                bloque = (numeroDeposito <= 66) ? 'A' : 'D';
+            } else {
+                bloque = 'Toldo';
+            }
+            
+            return { ruta, bloque };
+        }
+
+        // ================= UTILIDADES =================
+        function mostrarEstado(mensaje, tipo) {
+            const statusDiv = document.getElementById('dataStatus');
+            statusDiv.textContent = mensaje;
+            statusDiv.className = 'status-section';
+            
+            switch(tipo) {
+                case 'success': statusDiv.classList.add('status-success'); break;
+                case 'error': statusDiv.classList.add('status-error'); break;
+                case 'info': statusDiv.classList.add('status-info'); break;
+            }
+        }
+
+        function limpiarConsulta() {
+            document.getElementById('upcInput').value = '';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('upcInput').focus();
+            mostrarEstado('Puedes escanear', 'info');
+        }
+
+        function volverAlPrincipal() {
+            window.location.href = 'index.html';
+        }
+
+        // ✅ ELIMINADA LA SINCRONIZACIÓN AUTOMÁTICA
+        // No más descargas automáticas cada hora
+
+        // Cargar datos automáticamente al iniciar si hay cache
+        setTimeout(() => {
+            if (Object.keys(datosSloting).length === 0) {
+                cargarDatosDesdeCache();
+            }
+        }, 500);
+    </script>
+</body>
+</html>
